@@ -1,0 +1,1858 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>FreeWater Brain Charts — Lifespan Normative FW, FA_t & vTRM-FW (v0.1)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pako@2.1.0/dist/pako.min.js"></script>
+<style>
+:root {
+  --bg: #f8f6f2;
+  --surface: #ffffff;
+  --surface-alt: #f3efe8;
+  --border: #e5dfd5;
+  --text: #1c1917;
+  --muted: #57534e;
+  --fw: #6d28d9;
+  --fw-light: #ede9fe;
+  --fw-dark: #4c1d95;
+  --fat: #0f766e;
+  --fat-light: #ccfbf1;
+  --fat-dark: #115e59;
+  --amber: #b45309;
+  --amber-bg: #fef3c7;
+  --crimson: #be123c;
+  --crimson-bg: #ffe4e6;
+  --emerald: #047857;
+  --emerald-bg: #d1fae5;
+  --shadow: 0 1px 3px rgba(28,25,23,0.06), 0 4px 14px rgba(28,25,23,0.04);
+  --radius: 12px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; font-size: 14px; line-height: 1.5; }
+code, .mono { font-family: 'JetBrains Mono', monospace; font-size: 0.9em; }
+
+/* Top Navbar */
+header.topbar {
+  position: sticky; top: 0; z-index: 50;
+  background: rgba(255,255,255,0.94); backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 20px; height: 60px;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+}
+.brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.brand-mark {
+  width: 34px; height: 34px; border-radius: 9px; flex-shrink: 0;
+  background: linear-gradient(135deg, var(--fw), var(--fat));
+  display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 13px; letter-spacing: -0.5px;
+}
+.brand-title { font-weight: 800; font-size: 15px; letter-spacing: -0.3px; white-space: nowrap; }
+.brand-sub { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+nav.tabs { display: flex; gap: 4px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+nav.tabs::-webkit-scrollbar { display: none; }
+nav.tabs button {
+  border: 1px solid transparent; background: transparent; color: var(--muted);
+  font-family: inherit; font-weight: 600; font-size: 13px; padding: 7px 13px; border-radius: 8px;
+  cursor: pointer; white-space: nowrap; transition: all 0.15s ease;
+}
+nav.tabs button:hover { background: var(--surface-alt); color: var(--text); }
+nav.tabs button.active { background: var(--fw-light); color: var(--fw-dark); border-color: #ddd6fe; }
+.pill-badge {
+  font-size: 11px; font-weight: 600; padding: 4px 9px; border-radius: 999px;
+  background: var(--surface-alt); color: var(--muted); border: 1px solid var(--border); white-space: nowrap;
+}
+
+/* Main Container */
+main { max-width: 1440px; margin: 0 auto; padding: 20px 22px 60px; }
+section.view { display: none; animation: fadeIn 0.2s ease; }
+section.view.active { display: block; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+/* Cards & Grids */
+.card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  box-shadow: var(--shadow); padding: 18px 20px; margin-bottom: 16px;
+}
+.card-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+.card-title { font-size: 15px; font-weight: 700; margin: 0; letter-spacing: -0.2px; }
+.card-sub { font-size: 12px; color: var(--muted); margin: 2px 0 0; }
+.grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 1080px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .grid-4 { grid-template-columns: 1fr; } .brand-sub { display: none; } }
+
+/* Hero */
+.hero {
+  background: linear-gradient(125deg, #2e1065 0%, #4c1d95 45%, #115e59 100%);
+  color: #fff; border-radius: 16px; padding: 24px 28px; margin-bottom: 18px;
+  display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+}
+.hero h1 { margin: 0 0 6px; font-size: 22px; font-weight: 800; letter-spacing: -0.4px; }
+.hero p { margin: 0; font-size: 13.5px; color: rgba(255,255,255,0.88); max-width: 780px; }
+.hero-tags { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.hero-tag {
+  background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.22);
+  padding: 4px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 600;
+}
+
+/* KPI Stat Cards */
+.kpi { padding: 15px 17px; }
+.kpi-label { font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px; color: var(--muted); }
+.kpi-val { font-size: 26px; font-weight: 800; letter-spacing: -0.6px; margin: 4px 0 2px; }
+.kpi-note { font-size: 12px; color: var(--muted); }
+.kpi-fw .kpi-val { color: var(--fw); }
+.kpi-fat .kpi-val { color: var(--fat); }
+
+/* Controls */
+.controls-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+  padding: 12px 14px; background: var(--surface-alt); border: 1px solid var(--border);
+  border-radius: 10px; margin-bottom: 14px;
+}
+.ctrl-group { display: flex; align-items: center; gap: 6px; }
+.ctrl-group label { font-size: 12px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+select, input[type="number"], input[type="text"], textarea {
+  font-family: inherit; font-size: 13px; padding: 6px 10px; border-radius: 7px;
+  border: 1px solid #d6cfc4; background: #fff; color: var(--text); outline: none;
+}
+select:focus, input:focus, textarea:focus { border-color: var(--fw); box-shadow: 0 0 0 2px rgba(109,40,217,0.14); }
+.btn {
+  font-family: inherit; font-size: 12.5px; font-weight: 600; padding: 7px 13px; border-radius: 8px;
+  border: 1px solid var(--border); background: #fff; color: var(--text); cursor: pointer; transition: 0.15s;
+}
+.btn:hover { background: var(--surface-alt); }
+.btn-primary { background: var(--fw); color: #fff; border-color: var(--fw); }
+.btn-primary:hover { background: var(--fw-dark); }
+.btn-teal { background: var(--fat); color: #fff; border-color: var(--fat); }
+.btn-teal:hover { background: var(--fat-dark); }
+.seg-group { display: inline-flex; background: #e8e2d9; padding: 2px; border-radius: 8px; }
+.seg-group button {
+  border: none; background: transparent; padding: 5px 11px; border-radius: 6px;
+  font-size: 12px; font-weight: 600; color: var(--muted); cursor: pointer;
+}
+.seg-group button.active { background: #fff; color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
+
+/* Badges */
+.badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700; }
+.b-normal { background: var(--emerald-bg); color: var(--emerald); }
+.b-early { background: var(--amber-bg); color: var(--amber); }
+.b-late { background: var(--crimson-bg); color: var(--crimson); }
+.b-chronic { background: #e0e7ff; color: #3730a3; }
+.b-fw { background: var(--fw-light); color: var(--fw-dark); }
+.b-fat { background: var(--fat-light); color: var(--fat-dark); }
+
+/* Tables */
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.35px; color: var(--muted); background: var(--surface-alt); position: sticky; top: 0; }
+tr:hover td { background: #faf8f4; }
+.num { text-align: right; font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+
+/* Brain Viewer Layout */
+.brain-layout { display: grid; grid-template-columns: 270px minmax(0, 1fr) 270px; gap: 16px; align-items: start; }
+@media (max-width: 1180px) { .brain-layout { grid-template-columns: 1fr; } }
+.map-list { max-height: 520px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+.map-item {
+  text-align: left; padding: 8px 10px; border-radius: 8px; border: 1px solid transparent;
+  background: transparent; cursor: pointer; font-size: 12.5px; font-weight: 500; color: var(--text);
+  display: flex; justify-content: space-between; align-items: center;
+}
+.map-item:hover { background: var(--surface-alt); }
+.map-item.active { background: var(--fw-light); border-color: #c4b5fd; color: var(--fw-dark); font-weight: 700; }
+.map-sec { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); margin: 10px 0 4px 4px; }
+.slice-stage {
+  background: #0d0c10; border-radius: 12px; padding: 14px; color: #f5f5f4;
+  display: flex; flex-direction: column; gap: 12px;
+}
+.slice-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 10px; align-items: center; }
+.slice-col { display: flex; flex-direction: column; gap: 10px; }
+.canvas-box { position: relative; background: #000; border-radius: 8px; overflow: hidden; border: 1px solid #27272a; }
+.canvas-box canvas { display: block; width: 100%; height: auto; cursor: crosshair; image-rendering: pixelated; }
+.canvas-lbl {
+  position: absolute; top: 6px; left: 8px; font-size: 11px; font-weight: 700;
+  color: rgba(255,255,255,0.85); background: rgba(0,0,0,0.55); padding: 2px 7px; border-radius: 5px; pointer-events: none;
+}
+.colorbar-row { display: flex; align-items: center; gap: 10px; font-size: 11.5px; color: #d6d3d1; }
+.colorbar { flex: 1; height: 10px; border-radius: 5px; border: 1px solid #3f3f46; }
+.readout-box { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 9px; padding: 11px 13px; margin-bottom: 10px; }
+.readout-row { display: flex; justify-content: space-between; padding: 3px 0; font-size: 12px; border-bottom: 1px dashed #e2dbd0; gap: 8px; }
+.readout-row:last-child { border-bottom: none; }
+.readout-k { color: var(--muted); }
+.readout-v { font-weight: 600; text-align: right; }
+
+/* Archetype cards */
+.arch-strip { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
+@media (max-width: 1180px) { .arch-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .arch-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.arch-btn {
+  text-align: left; padding: 11px 12px; border-radius: 10px; border: 1px solid var(--border);
+  background: var(--surface); cursor: pointer; transition: 0.15s;
+}
+.arch-btn:hover { border-color: #c4b5fd; transform: translateY(-1px); }
+.arch-btn.active { border: 2px solid var(--fw); background: #faf5ff; }
+.arch-name { font-weight: 700; font-size: 12.5px; margin-bottom: 3px; }
+.arch-meta { font-size: 11px; color: var(--muted); }
+.arch-nums { display: flex; gap: 6px; margin-top: 6px; font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 600; }
+
+/* Loading overlay */
+#loading {
+  position: fixed; inset: 0; background: var(--bg); z-index: 200;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+}
+.spinner { width: 38px; height: 38px; border: 3.5px solid #e5dfd5; border-top-color: var(--fw); border-radius: 50%; animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Notice footer */
+.disclaimer {
+  margin-top: 24px; padding: 12px 16px; border-radius: 10px;
+  background: var(--surface-alt); border: 1px solid var(--border); font-size: 12px; color: var(--muted);
+}
+
+/* Print Report Styling */
+@media print {
+  header.topbar, .controls-bar, .arch-strip, .no-print { display: none !important; }
+  body { background: #fff; }
+  .card { box-shadow: none; break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+<div id="loading">
+  <div class="spinner"></div>
+  <div style="font-weight:700;font-size:15px;">Loading FreeWater Brain Charts (v0.1)...</div>
+  <div id="load-msg" style="font-size:12.5px;color:#57534e;">Fetching aggregate normative curves & 3D MNI152 atlases (3.4 MB)</div>
+</div>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark">FW+</div>
+    <div>
+      <div class="brand-title">FreeWater Brain Charts</div>
+      <div class="brand-sub">Lifespan Normative FW &middot; FA<sub>t</sub> &middot; vTRM-FW (v0.1 Preliminary)</div>
+    </div>
+  </div>
+  <nav class="tabs" id="main-tabs">
+    <button class="active" data-view="overview">Overview</button>
+    <button data-view="brain">3D Brain Viewer</button>
+    <button data-view="charts">Normative Charts</button>
+    <button data-view="lookup">Patient Lookup &amp; Longitudinal</button>
+    <button data-view="clinical">Clinical Staging &amp; Biomarkers</button>
+  </nav>
+  <span class="pill-badge">Research Preview &middot; Zero Subject Data</span>
+</header>
+
+<main>
+  <!-- ==================== VIEW 1: OVERVIEW ==================== -->
+  <section id="view-overview" class="view active">
+    <div class="hero">
+      <div>
+        <h1>Lifespan Normative White-Matter Free Water (FW) &amp; Tissue FA<sub>t</sub></h1>
+        <p>
+          Two-stage microstructural brain charts spanning <strong>ages 15.6&ndash;95.5 years</strong> across <strong>19 multi-shell &amp; clinical cohorts</strong> (N = 4,208 scans; 3,088 cognitively normal reference scans). Simultaneous quantification of early extracellular fluid accumulation (<strong>FW</strong>), late axonal microstructural degeneration (<strong>FA<sub>t</sub></strong>), and voxelwise spatial atypicality (<strong>vTRM-FW</strong>) &mdash; paired with our single-shell Wave-4 <strong>DL-FWE</strong> 3D U-Net.
+        </p>
+        <div class="hero-tags">
+          <span class="hero-tag">GIN / IMN &middot; Univ. Bordeaux &amp; CHU Bordeaux</span>
+          <span class="hero-tag">Direct Multi-Shell Hoy Ground Truth</span>
+          <span class="hero-tag">TE-Harmonized (Ref 75 ms)</span>
+          <span class="hero-tag">54 Anatomical Targets (Global / Depth / Lobar / Arterial / 41 JHU Tracts)</span>
+          <span class="hero-tag">100% Zero-Leakage Aggregate Payload</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-4" id="overview-kpis"></div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Lifespan Divergence: Early FW Rise vs. Midlife FA<sub>t</sub> Decline</h2>
+            <p class="card-sub">Harmonized CN median trajectories (50th pct, 95% bootstrap CI) &mdash; FW rises from age 23 yr, decades before macrostructural WMH, while axonal FA<sub>t</sub> stays preserved until ~40 yr.</p>
+          </div>
+        </div>
+        <div id="plot-hero-dual" style="height:340px;"></div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Cognitively Normal Lifespan Reference Coverage (N = 3,088)</h2>
+            <p class="card-sub">Over 2,050 young &amp; early-midlife adults (&lt;50 yr) fill the critical window where FLAIR WMH is virtually silent, bridging seamlessly to 95.5 yr.</p>
+          </div>
+        </div>
+        <div id="plot-cn-decades" style="height:340px;"></div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Methodological Rigor, Sensitivity &amp; Repeatability</h2>
+            <p class="card-sub">Benchmarked against Bethlehem (2022) &amp; Alshikho/Brickman (2026) normative standards.</p>
+          </div>
+        </div>
+        <div id="rigor-table" class="table-wrap"></div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Paper 1 &harr; Paper 2 Synergy: Wave-4 Single-Shell DL-FWE Bridge</h2>
+            <p class="card-sub">Deployable universal b-agnostic (b = 700&ndash;1200) 3D U-Net trained on 4,022 multi-shell scans (0% SHIVA, 0% Philips ds008695) enables routine clinical single-shell DWI scoring on these charts.</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Wave-4 Model (0% SHIVA)</th><th class="num">SHIVA WM r</th><th class="num">SHIVA NAWM r</th><th class="num">SHIVA WMH MAE</th><th class="num">Philips r<sub>200</sub></th><th class="num">Philips Bias</th><th class="num">Test-Retest ICC</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>w4_dwi_te</strong> (9ch + TE/b)</td><td class="num">0.797</td><td class="num">0.806</td><td class="num">0.113</td><td class="num"><strong>0.753</strong></td><td class="num"><strong>&minus;0.0016</strong></td><td class="num">0.932</td></tr>
+              <tr><td><strong>w4_atten_only_te</strong> (8ch + TE/b)</td><td class="num">0.794</td><td class="num">0.803</td><td class="num">0.113</td><td class="num">0.750</td><td class="num">+0.0011</td><td class="num"><strong>0.945</strong></td></tr>
+              <tr><td><strong>w4_dwi_wmh_te</strong> (+ SHiVAi WMH)</td><td class="num">0.797</td><td class="num">0.805</td><td class="num"><strong>0.109</strong></td><td class="num">0.753</td><td class="num">+0.0025</td><td class="num">0.929</td></tr>
+              <tr style="color:var(--muted);"><td>Golub single-shell baseline</td><td class="num">0.686</td><td class="num">&mdash;</td><td class="num">0.221</td><td class="num">0.720</td><td class="num">&minus;0.0176</td><td class="num">0.958</td></tr>
+              <tr style="color:var(--muted);"><td>Raw 2-shell Hoy (p300)</td><td class="num">ref</td><td class="num">ref</td><td class="num">ref</td><td class="num">&mdash;</td><td class="num">&mdash;</td><td class="num">0.401</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p style="font-size:12px;color:var(--muted);margin:10px 0 0;">
+          <strong>Clinical takeaway:</strong> On unseen Philips 3T test-retest scans, single-shell Wave-4 DL-FWE raises repeatability from ICC = 0.40 (raw 2-shell Hoy) to <strong>ICC = 0.945 (1.73% diff)</strong> with near-zero bias (&minus;0.0016), unlocking single-shell normative tracking.
+        </p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Multi-Cohort Harmonization, Scanner Protocol &amp; Registration QC (19 Cohorts)</h2>
+          <p class="card-sub">Empirical TE effect across 59&ndash;135 ms: FW increases by <strong id="te-slope-txt">+0.0136 / 10 ms</strong>. All scans registered nonlinearly to JHU-ICBM-FA-2mm (MNI152 2 mm) via DIPY Affine + SyN.</p>
+        </div>
+      </div>
+      <div class="table-wrap" id="cohorts-table"></div>
+    </div>
+  </section>
+
+  <!-- ==================== VIEW 2: 3D MNI152 BRAIN VIEWER ==================== -->
+  <section id="view-brain" class="view">
+    <div class="controls-bar">
+      <div class="ctrl-group">
+        <label>Metric:</label>
+        <div class="seg-group" id="bv-metric-seg">
+          <button class="active" data-val="fw">Free Water (FW)</button>
+          <button data-val="fat">Tissue FA<sub>t</sub></button>
+        </div>
+      </div>
+      <div class="ctrl-group">
+        <label>Mode:</label>
+        <div class="seg-group" id="bv-mode-seg">
+          <button class="active" data-val="single">Single Atlas</button>
+          <button data-val="diff">Compare / Diff (A &minus; B)</button>
+        </div>
+      </div>
+      <div class="ctrl-group" id="bv-mapb-wrap" style="display:none;">
+        <label>Baseline B:</label>
+        <select id="bv-mapb"></select>
+      </div>
+      <div class="ctrl-group">
+        <label>Colormap:</label>
+        <select id="bv-cmap">
+          <option value="inferno">Inferno</option>
+          <option value="viridis">Viridis</option>
+          <option value="hot">Hot</option>
+        </select>
+      </div>
+      <div class="ctrl-group">
+        <label>Opacity:</label>
+        <input type="range" id="bv-opacity" min="0.15" max="1" step="0.05" value="0.82" style="width:90px;" />
+      </div>
+      <div class="ctrl-group">
+        <label><input type="checkbox" id="bv-crosshair" checked /> Crosshairs</label>
+      </div>
+      <button class="btn" id="bv-reset">Center</button>
+      <button class="btn btn-primary" id="bv-save">Save PNG</button>
+    </div>
+
+    <div class="brain-layout">
+      <div class="card" style="padding:14px;">
+        <h3 class="card-title" style="margin-bottom:6px;">Normative &amp; Clinical MNI152 Maps</h3>
+        <p class="card-sub" style="margin-bottom:8px;">Click any age band or clinical group atlas (A).</p>
+        <div class="map-list" id="bv-map-list"></div>
+      </div>
+
+      <div class="slice-stage">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;font-size:12.5px;">
+          <div id="bv-active-title" style="font-weight:700;">CN 70-79 yr &mdash; Free Water (FW)</div>
+          <div class="mono" id="bv-coord-str" style="color:#a8a29e;">vox [45, 55, 45] &middot; MNI [0, &minus;16, +18] mm</div>
+        </div>
+        <div class="slice-grid">
+          <div class="canvas-box">
+            <span class="canvas-lbl">Axial (Z = <span id="lbl-z">45</span>)</span>
+            <canvas id="cv-axial" width="364" height="436"></canvas>
+          </div>
+          <div class="slice-col">
+            <div class="canvas-box">
+              <span class="canvas-lbl">Coronal (Y = <span id="lbl-y">55</span>)</span>
+              <canvas id="cv-coronal" width="364" height="364"></canvas>
+            </div>
+            <div class="canvas-box">
+              <span class="canvas-lbl">Sagittal (X = <span id="lbl-x">45</span>)</span>
+              <canvas id="cv-sagittal" width="436" height="364"></canvas>
+            </div>
+          </div>
+        </div>
+        <div class="colorbar-row">
+          <span class="mono" id="cb-min">0.00</span>
+          <div class="colorbar" id="cb-bar"></div>
+          <span class="mono" id="cb-max">0.45</span>
+        </div>
+      </div>
+
+      <div class="card" style="padding:14px;">
+        <h3 class="card-title" style="margin-bottom:8px;">Crosshair Anatomical Readout</h3>
+        <div class="readout-box" id="bv-readout"></div>
+        <h3 class="card-title" style="margin:12px 0 6px;font-size:13.5px;">Slice Navigation</h3>
+        <div style="display:flex;flex-direction:column;gap:8px;font-size:12px;">
+          <div>Axial Z: <input type="range" id="sl-z" min="5" max="85" value="45" style="width:100%;" /></div>
+          <div>Coronal Y: <input type="range" id="sl-y" min="10" max="98" value="55" style="width:100%;" /></div>
+          <div>Sagittal X: <input type="range" id="sl-x" min="10" max="80" value="45" style="width:100%;" /></div>
+        </div>
+        <div style="margin-top:14px;font-size:11.5px;color:var(--muted);line-height:1.45;">
+          <strong>Tip:</strong> Switch to <em>Compare / Diff (A &minus; B)</em> and select e.g. <code>CN 80+ yr</code> minus <code>CN &lt;25 yr</code> (or <code>SHIVA cSVD</code> minus <code>SHIVA Controls</code>) to inspect periventricular vs. deep-WM divergence directly in MNI152 2 mm space.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== VIEW 3: NORMATIVE CHARTS ==================== -->
+  <section id="view-charts" class="view">
+    <div class="controls-bar">
+      <div class="ctrl-group">
+        <label>Display:</label>
+        <div class="seg-group" id="ch-mode-seg">
+          <button class="active" data-val="dual">Dual (FW + FA<sub>t</sub>)</button>
+          <button data-val="fw">Free Water (FW)</button>
+          <button data-val="fat">Tissue FA<sub>t</sub></button>
+        </div>
+      </div>
+      <div class="ctrl-group">
+        <label>Category:</label>
+        <select id="ch-cat">
+          <option value="core">Global &amp; Depth</option>
+          <option value="lobe">Lobar Compartments (6)</option>
+          <option value="arterial">Arterial Territories (4)</option>
+          <option value="jhu">JHU-ICBM White-Matter Tracts (41)</option>
+        </select>
+      </div>
+      <div class="ctrl-group">
+        <label>Region:</label>
+        <select id="ch-region" style="min-width:250px;"></select>
+      </div>
+      <div class="ctrl-group">
+        <label>Sex:</label>
+        <select id="ch-sex">
+          <option value="F">Female (N=2,076)</option>
+          <option value="M">Male (N=1,012)</option>
+          <option value="both">Sex-Averaged</option>
+        </select>
+      </div>
+      <div class="ctrl-group">
+        <label><input type="checkbox" id="ch-gamlss" /> GAMLSS Spline</label>
+      </div>
+      <div class="ctrl-group">
+        <label><input type="checkbox" id="ch-boot" checked /> 95% Bootstrap CI</label>
+      </div>
+    </div>
+
+    <div id="charts-container" class="grid-2">
+      <div class="card" id="card-ch-fw">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title" id="title-ch-fw">Free Water (FW) Lifespan Centiles</h2>
+            <p class="card-sub" id="sub-ch-fw">CDC-style 5th&ndash;95th quantile regression trajectories (TE-harmonized to 75 ms).</p>
+          </div>
+          <span class="badge b-fw" id="badge-ch-fw">GAMLSS r = 0.997</span>
+        </div>
+        <div id="plot-ch-fw" style="height:380px;"></div>
+      </div>
+      <div class="card" id="card-ch-fat">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title" id="title-ch-fat">FW-Corrected FA<sub>t</sub> Lifespan Centiles</h2>
+            <p class="card-sub" id="sub-ch-fat">Axonal microstructural integrity independent of extracellular fluid.</p>
+          </div>
+          <span class="badge b-fat" id="badge-ch-fat">GAMLSS r = 0.998</span>
+        </div>
+        <div id="plot-ch-fat" style="height:380px;"></div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Regional Rate-of-Change &amp; Aging Milestones (dQ<sub>50</sub> / d log age)</h2>
+            <p class="card-sub">Cross-sectional slope profiles across Periventricular, Distal, Lobar, and Arterial compartments.</p>
+          </div>
+          <div class="seg-group" id="ms-metric-seg">
+            <button class="active" data-val="fw">FW Slope</button>
+            <button data-val="fat">FA<sub>t</sub> Decline Slope</button>
+          </div>
+        </div>
+        <div id="plot-milestones" style="height:340px;"></div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">JHU-ICBM White-Matter Tracts: Adult Lifespan Shift (25 yr &rarr; 85 yr)</h2>
+            <p class="card-sub">Click any bar to inspect that tract's full lifespan percentile chart above.</p>
+          </div>
+        </div>
+        <div id="plot-jhu48-shift" style="height:340px;"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== VIEW 4: PATIENT LOOKUP & LONGITUDINAL ==================== -->
+  <section id="view-lookup" class="view">
+    <div class="controls-bar">
+      <div class="seg-group" id="lk-sub-seg">
+        <button class="active" data-val="single">Single Patient Calculator</button>
+        <button data-val="long">Longitudinal Visit Tracker</button>
+        <button data-val="batch">Batch CSV Scorer (100% Client-Side)</button>
+      </div>
+    </div>
+
+    <!-- Single Patient -->
+    <div id="lk-panel-single">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Enter Patient Measurements</h2>
+              <p class="card-sub">Automatic TE adjustment applied to 75 ms reference (+0.0136 FW / 10 ms TE). All computation runs locally in your browser.</p>
+            </div>
+          </div>
+          <div class="grid-2" style="gap:12px;">
+            <div>
+              <label style="display:block;font-size:12px;font-weight:600;margin-bottom:4px;">Age (years, 18&ndash;92)</label>
+              <input type="number" id="in-age" value="74" min="18" max="95" step="0.5" style="width:100%;" />
+            </div>
+            <div>
+              <label style="display:block;font-size:12px;font-weight:600;margin-bottom:4px;">Sex</label>
+              <select id="in-sex" style="width:100%;"><option value="F">Female</option><option value="M" selected>Male</option></select>
+            </div>
+            <div>
+              <label style="display:block;font-size:12px;font-weight:600;margin-bottom:4px;">Acquisition TE (ms)</label>
+              <input type="number" id="in-te" value="75" min="45" max="150" step="1" style="width:100%;" />
+            </div>
+            <div>
+              <label style="display:block;font-size:12px;font-weight:600;margin-bottom:4px;">Anatomical Region</label>
+              <select id="in-reg" style="width:100%;">
+                <option value="mni_wm">Global White Matter</option>
+                <option value="pv">Periventricular WM (0-10 mm)</option>
+                <option value="distal">Ventricle-Distal WM (&gt;10 mm)</option>
+                <option value="lobe_frontal">Frontal Lobe WM</option>
+                <option value="lobe_parietal">Parietal Lobe WM</option>
+                <option value="art_mca">MCA Territory WM</option>
+                <option value="art_pca">PCA Territory WM</option>
+              </select>
+            </div>
+            <div>
+              <label style="display:block;font-size:12px;font-weight:600;margin-bottom:4px;color:var(--fw);">Observed Free Water (FW, 0.05&ndash;0.45)</label>
+              <input type="number" id="in-fw" value="0.188" min="0.02" max="0.60" step="0.005" style="width:100%;" />
+            </div>
+            <div>
+              <label style="display:block;font-size:12px;font-weight:600;margin-bottom:4px;color:var(--fat);">Observed Tissue FA<sub>t</sub> (0.25&ndash;0.75)</label>
+              <input type="number" id="in-fat" value="0.462" min="0.15" max="0.85" step="0.005" style="width:100%;" />
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;">
+            <button class="btn btn-primary" id="btn-score-single">Compute Centiles &amp; Stage</button>
+            <button class="btn" onclick="loadSinglePreset(72,'F',75,0.163,0.494)">Preset: Normal 72F</button>
+            <button class="btn" onclick="loadSinglePreset(73,'M',75,0.194,0.495)">Preset: Early Extracellular</button>
+            <button class="btn" onclick="loadSinglePreset(77,'M',75,0.198,0.448)">Preset: Late Axonal</button>
+          </div>
+          <div id="single-result-card" style="margin-top:16px;"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Age- &amp; Sex-Matched Normative Reference Table</h2>
+              <p class="card-sub" id="lk-ref-sub">Exact 5th&ndash;95th percentiles at TE = 75 ms</p>
+            </div>
+          </div>
+          <div class="table-wrap" id="lk-ref-table"></div>
+          <div id="plot-single-quad" style="height:265px;margin-top:10px;"></div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card"><div id="plot-single-fw" style="height:310px;"></div></div>
+        <div class="card"><div id="plot-single-fat" style="height:310px;"></div></div>
+      </div>
+    </div>
+
+    <!-- Longitudinal Tracker -->
+    <div id="lk-panel-long" style="display:none;">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Longitudinal Multi-Visit Trajectory &amp; Stage Progression</h2>
+            <p class="card-sub">Track within-patient centile shifts across visits (CN longitudinal stability: FW ICC = 0.83, FA<sub>t</sub> ICC = 0.76, MAD &asymp; 11&ndash;18 centiles).</p>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <label style="font-size:12px;font-weight:600;">Sex:</label>
+            <select id="lg-sex"><option value="M" selected>Male</option><option value="F">Female</option></select>
+            <button class="btn" id="lg-add">+ Add Visit</button>
+            <button class="btn btn-primary" id="lg-plot-btn">Update Trajectory</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table id="lg-table">
+            <thead><tr><th>Visit</th><th>Age (yr)</th><th>TE (ms)</th><th>WM FW</th><th>WM FA<sub>t</sub></th><th>FW Centile</th><th>FA<sub>t</sub> Centile</th><th>Stage</th><th></th></tr></thead>
+            <tbody id="lg-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="grid-3">
+        <div class="card"><div id="plot-lg-fw" style="height:310px;"></div></div>
+        <div class="card"><div id="plot-lg-fat" style="height:310px;"></div></div>
+        <div class="card"><div id="plot-lg-quad" style="height:310px;"></div></div>
+      </div>
+    </div>
+
+    <!-- Batch CSV -->
+    <div id="lk-panel-batch" style="display:none;">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">100% Client-Side Batch CSV Normative Scorer</h2>
+            <p class="card-sub">Required columns: <code>id,age,sex,te_ms,wm_fw,wm_fat</code>. Nothing is uploaded to any server.</p>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn" id="btn-batch-demo">Load Demo CSV</button>
+            <button class="btn btn-primary" id="btn-batch-run">Score All Rows</button>
+            <button class="btn btn-teal" id="btn-batch-dl" disabled>Download Scored CSV</button>
+          </div>
+        </div>
+        <textarea id="batch-csv-in" rows="7" style="width:100%;font-family:'JetBrains Mono',monospace;font-size:12px;" placeholder="id,age,sex,te_ms,wm_fw,wm_fat"></textarea>
+        <div id="batch-out-wrap" class="table-wrap" style="margin-top:14px;"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== VIEW 5: CLINICAL STAGING & BIOMARKERS ==================== -->
+  <section id="view-clinical" class="view">
+    <div class="card no-print" style="padding:14px 18px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
+        <div>
+          <h2 class="card-title">Interactive Clinical Archetype Explorer (Zero-Friction Demo)</h2>
+          <p class="card-sub">Select an anonymized group-centroid archetype below to inspect dual-quadrant staging, top deviated JHU-48 white-matter tracts, and printable report.</p>
+        </div>
+        <button class="btn btn-primary" onclick="window.print()">Print / Save 1-Page Report</button>
+      </div>
+      <div class="arch-strip" id="arch-strip"></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Quadrant 1: Microstructural Disease Stage (FW &times; FA<sub>t</sub>)</h2>
+            <p class="card-sub">Dr. Borderies's two-stage framework: Early Extracellular/Edema (Q2) vs. Late Axonal Degeneration (Q3).</p>
+          </div>
+        </div>
+        <div id="plot-clin-stage-quad" style="height:360px;"></div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Quadrant 2: Spatial Atypicality (FW &times; vTRM-FW)</h2>
+            <p class="card-sub">Brickman-style voxelwise topographic atypicality across 28,241 WM voxels (independent of global FW, r = 0.012).</p>
+          </div>
+        </div>
+        <div id="plot-clin-vtrm-quad" style="height:360px;"></div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title" id="arch-tracts-title">Top 10 Most Deviated JHU-48 White-Matter Tracts</h2>
+            <p class="card-sub">Combined tract vulnerability: higher FW centile (violet) paired with lower axonal FA<sub>t</sub> centile (teal).</p>
+          </div>
+        </div>
+        <div id="plot-arch-tracts" style="height:350px;"></div>
+      </div>
+      <div class="card" id="arch-report-card"></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Cross-Disease Stage-Quadrant Enrichment (8 Cohorts, N = 3,968)</h2>
+            <p class="card-sub">Q3 Late Axonal Degeneration jumps 2.2&times; in MCI, 4.3&times; in AD, 2.5&ndash;3.0&times; in External SHIVA cSVD, and 6.2&times; in Focal Epilepsy.</p>
+          </div>
+        </div>
+        <div id="plot-clin-bars" style="height:350px;"></div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Cognitive, PET, Plasma &amp; Vascular Partial Correlations</h2>
+            <p class="card-sub">Adjusted for age, sex &amp; cohort (vTRM-FW additionally adjusted for global FW). Note SHIVA PVS (r = +0.285) &amp; WMH (FA<sub>t</sub> r = &minus;0.355).</p>
+          </div>
+        </div>
+        <div id="plot-bio-forest" style="height:350px;"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Complete Clinical Validation Summary Table</h2>
+          <p class="card-sub">External SHIVA cSVD vs. SHIVA Controls: FA<sub>t</sub> AUC = <strong>0.689</strong> (p = 2.1&times;10<sup>&minus;5</sup>) &middot; vTRM-FW AUC = <strong>0.618</strong> (p = 0.008).</p>
+        </div>
+      </div>
+      <div class="table-wrap" id="clin-val-table"></div>
+    </div>
+  </section>
+
+  <div class="disclaimer">
+    <strong>Research Use Only &amp; Privacy Notice:</strong> FreeWater Brain Charts (v0.1 Preliminary) is an open academic research tool developed at GIN/IMN (University of Bordeaux &amp; CHU Bordeaux) for methodological review by the study team (Ami Tsuchida, Michel Thiebaut de Schotten, Nicolas Borderies, Mohammad Hadi Aarabi). It is not a certified medical device. Zero individual participant records, IDs, or DUA-restricted scans are embedded in this application &mdash; all visualizations derive strictly from aggregate quantile models, statistical summaries, and group-averaged (N &ge; 25) MNI152 atlases.
+  </div>
+</main>
+
+<script>
+let DATA = null;
+let VIEWER = null;
+const VOL_CACHE = {}; // decompressed Uint8Arrays
+const BV = {
+  metric: 'fw', mode: 'single', mapA: 'CN_70_79', mapB: 'CN_lt25',
+  cmap: 'inferno', opacity: 0.82, crosshair: true,
+  x: 45, y: 55, z: 45
+};
+let ACTIVE_ARCH = null;
+let BATCH_SCORED_CSV = '';
+
+// ==================== COLORMAPS ====================
+function getColor(t, cmap) {
+  t = Math.max(0, Math.min(1, t));
+  if (cmap === 'div') {
+    // Blue (-) -> Dark/Neutral (0) -> Red/Yellow (+)
+    if (t < 0.5) {
+      const u = (0.5 - t) * 2;
+      return [Math.round(25 * (1-u) + 30*u), Math.round(30*(1-u) + 144*u), Math.round(50*(1-u) + 255*u)];
+    } else {
+      const u = (t - 0.5) * 2;
+      return [Math.round(255 * Math.min(1, u * 1.4)), Math.round(220 * Math.max(0, u - 0.35) / 0.65), Math.round(40 * Math.max(0, u - 0.65) / 0.35)];
+    }
+  }
+  if (cmap === 'viridis') {
+    const r = Math.round(255 * Math.min(1, Math.max(0, -0.35 + 1.45*t*t)));
+    const g = Math.round(255 * Math.min(1, Math.max(0, 0.05 + 0.92*t)));
+    const b = Math.round(255 * Math.min(1, Math.max(0, 0.33 + 0.55*Math.sin(t*3.14159) - 0.3*t)));
+    return [r, g, b];
+  }
+  if (cmap === 'hot') {
+    const r = Math.round(255 * Math.min(1, t * 2.5));
+    const g = Math.round(255 * Math.min(1, Math.max(0, (t - 0.35) * 2.2)));
+    const b = Math.round(255 * Math.min(1, Math.max(0, (t - 0.72) * 3.5)));
+    return [r, g, b];
+  }
+  // Inferno default
+  const r = Math.round(255 * Math.min(1, Math.max(0, Math.pow(t, 0.72) * 1.15 - 0.04)));
+  const g = Math.round(255 * Math.min(1, Math.max(0, Math.pow(Math.max(0, t - 0.22), 1.35) * 1.35)));
+  const b = Math.round(255 * Math.min(1, Math.max(0, Math.sin(t * Math.PI * 1.12) * 0.68 + Math.pow(Math.max(0, t - 0.72), 1.4) * 1.8)));
+  return [r, g, b];
+}
+
+function decompressU8(b64) {
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return pako.inflate(bytes);
+}
+function getVol(key, b64) {
+  if (!VOL_CACHE[key]) VOL_CACHE[key] = decompressU8(b64);
+  return VOL_CACHE[key];
+}
+
+// ==================== MATH / SCORING HELPERS ====================
+function scoreFromGrid(age, val, grid) {
+  const ages = DATA.age_grid;
+  const qs = DATA.quantiles.map(q => q * 100);
+  const aClip = Math.max(ages[0], Math.min(ages[ages.length - 1], age));
+  const idx = Math.min(ages.length - 2, Math.max(0, Math.floor(aClip - ages[0])));
+  const frac = aClip - ages[idx];
+  const qAtAge = grid.map(row => row[idx] * (1 - frac) + row[idx + 1] * frac);
+  for (let i = 1; i < qAtAge.length; i++) qAtAge[i] = Math.max(qAtAge[i], qAtAge[i - 1] + 1e-6);
+  if (val <= qAtAge[0]) {
+    const step = Math.max(qAtAge[1] - qAtAge[0], 1e-4);
+    return Math.max(0.5, Math.min(5.0, 5.0 - 5.0 * (qAtAge[0] - val) / step));
+  }
+  if (val >= qAtAge[qAtAge.length - 1]) {
+    const step = Math.max(qAtAge[qAtAge.length - 1] - qAtAge[qAtAge.length - 2], 1e-4);
+    return Math.max(95.0, Math.min(99.5, 95.0 + 5.0 * (val - qAtAge[qAtAge.length - 1]) / step));
+  }
+  for (let i = 0; i < qAtAge.length - 1; i++) {
+    if (val >= qAtAge[i] && val <= qAtAge[i + 1]) {
+      const t = (val - qAtAge[i]) / (qAtAge[i + 1] - qAtAge[i]);
+      return qs[i] + t * (qs[i + 1] - qs[i]);
+    }
+  }
+  return 50.0;
+}
+
+function getStageInfo(fwPct, fatPct) {
+  const hiFW = fwPct >= 75, loFAt = fatPct <= 25;
+  if (!hiFW && !loFAt) return { code: 'Q1', label: 'Q1 Normal Microstructure', cls: 'b-normal', desc: 'Both extracellular free water and axonal tissue integrity fall within the age- and sex-expected normative range.' };
+  if (hiFW && !loFAt)  return { code: 'Q2', label: 'Q2 Early Extracellular / Edema', cls: 'b-early', desc: 'Elevated extracellular free water (>75th pct) with preserved axonal FA_t (>25th pct) — characteristic of early perivascular/clearance dysfunction prior to overt axonal loss.' };
+  if (hiFW && loFAt)   return { code: 'Q3', label: 'Q3 Late Axonal Degeneration', cls: 'b-late', desc: 'Concurrent elevated free water (>=75th pct) and reduced tissue FA_t (<=25th pct) — reflects advanced microstructural injury (enriched 4.3x in AD, 2.5-3.0x in SHIVA cSVD).' };
+  return { code: 'Q4', label: 'Q4 Chronic / Structural Tissue Loss', cls: 'b-chronic', desc: 'Reduced axonal FA_t (<=25th pct) without prominent free-water elevation — suggests chronic axonal loss, gliosis, or developmental/focal tract disruption.' };
+}
+
+function fmtP(p) {
+  if (p == null || !isFinite(p)) return '—';
+  if (p < 0.0001) return p.toExponential(1);
+  if (p < 0.01) return p.toFixed(4);
+  return p.toFixed(3);
+}
+
+// ==================== BOOTSTRAP APP ====================
+async function init() {
+  try {
+    const [r1, r2] = await Promise.all([
+      fetch('./data/normative_app_data.json'),
+      fetch('./data/brain_viewer_slices.json')
+    ]);
+    DATA = await r1.json();
+    VIEWER = await r2.json();
+    document.getElementById('load-msg').textContent = 'Rendering interactive brain charts & 3D MNI152 slices...';
+
+    setupNav();
+    renderOverview();
+    initBrainViewer();
+    initChartsView();
+    initLookupView();
+    initClinicalView();
+
+    document.getElementById('loading').style.display = 'none';
+  } catch (err) {
+    document.getElementById('load-msg').innerHTML = `<span style="color:#be123c;font-weight:600;">Failed to load data JSON: ${err.message}. Serve via local HTTP (e.g. python3 -m http.server).</span>`;
+  }
+}
+
+function setupNav() {
+  document.querySelectorAll('#main-tabs button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#main-tabs button').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('section.view').forEach(s => s.classList.remove('active'));
+      btn.classList.add('active');
+      const v = btn.dataset.view;
+      document.getElementById('view-' + v).classList.add('active');
+      setTimeout(() => {
+        window.dispatchEvent(new Event('resize'));
+        if (v === 'brain') drawBrainSlices();
+      }, 40);
+    });
+  });
+}
+
+// ==================== VIEW 1: OVERVIEW ====================
+function renderOverview() {
+  const s = DATA.summary;
+  const sh = DATA.shiva_external_validation;
+  document.getElementById('te-slope-txt').textContent = `+${DATA.harmonization_global.fw.te_slope_per_10ms.toFixed(4)} / 10 ms`;
+
+  document.getElementById('overview-kpis').innerHTML = `
+    <div class="card kpi kpi-fw">
+      <div class="kpi-label">CN Reference Cohort</div>
+      <div class="kpi-val">${s.cn_ref_scans.toLocaleString()}</div>
+      <div class="kpi-note">${s.cn_ref_unique_subs.toLocaleString()} unique subjects &middot; ${s.cn_age_range[0]}&ndash;${s.cn_age_range[1]} yr (${s.cn_pct_female}% F)</div>
+    </div>
+    <div class="card kpi">
+      <div class="kpi-label">Total Multi-Shell + Clinical</div>
+      <div class="kpi-val">${s.total_scans.toLocaleString()}</div>
+      <div class="kpi-note">${s.n_cohorts_total} cohorts (${s.qc_pass_scans.toLocaleString()} passed MNI SyN QC)</div>
+    </div>
+    <div class="card kpi kpi-fat">
+      <div class="kpi-label">External SHIVA cSVD Validation</div>
+      <div class="kpi-val">AUC ${sh.fat_pct.auc.toFixed(3)}</div>
+      <div class="kpi-note">FA<sub>t</sub> p = ${fmtP(sh.fat_pct.p)} &middot; vTRM-FW AUC ${sh.vtrm_pct.auc.toFixed(3)} (p = ${fmtP(sh.vtrm_pct.p)})</div>
+    </div>
+    <div class="card kpi">
+      <div class="kpi-label">Biomarker &amp; PVS Anchoring</div>
+      <div class="kpi-val">r = &minus;0.355</div>
+      <div class="kpi-note">WMH vs FA<sub>t</sub> (p = 1.7e-24) &middot; SHIVA PVS vs vTRM-FW r = +0.285</div>
+    </div>
+  `;
+
+  // Hero Dual Trajectory (normalized % change from age 25 baseline + actual values in hover)
+  const ages = DATA.age_grid;
+  const fwM = DATA.models.fw.mni_wm.milestones.median_curve;
+  const fatM = DATA.models.fat.mni_wm.milestones.median_curve;
+  const fwLo = DATA.models.fw.mni_wm.boot_med_ci_lo;
+  const fwHi = DATA.models.fw.mni_wm.boot_med_ci_hi;
+  const fatLo = DATA.models.fat.mni_wm.boot_med_ci_lo;
+  const fatHi = DATA.models.fat.mni_wm.boot_med_ci_hi;
+
+  Plotly.newPlot('plot-hero-dual', [
+    { x: [...ages, ...[...ages].reverse()], y: [...fwHi, ...[...fwLo].reverse()], fill: 'toself', fillcolor: 'rgba(109,40,217,0.14)', line: { color: 'transparent' }, showlegend: false, hoverinfo: 'skip', yaxis: 'y' },
+    { x: ages, y: fwM, name: 'Free Water (FW, onset ~23 yr)', line: { color: '#6d28d9', width: 3 }, yaxis: 'y', hovertemplate: 'Age %{x}y<br>FW median: %{y:.4f}<extra></extra>' },
+    { x: [...ages, ...[...ages].reverse()], y: [...fatHi, ...[...fatLo].reverse()], fill: 'toself', fillcolor: 'rgba(15,118,110,0.14)', line: { color: 'transparent' }, showlegend: false, hoverinfo: 'skip', yaxis: 'y2' },
+    { x: ages, y: fatM, name: 'Axonal Tissue FA_t (onset ~40 yr)', line: { color: '#0f766e', width: 3 }, yaxis: 'y2', hovertemplate: 'Age %{x}y<br>FA_t median: %{y:.4f}<extra></extra>' }
+  ], {
+    margin: { t: 16, r: 58, b: 46, l: 56 },
+    paper_bgcolor: 'transparent', plot_bgcolor: '#fff',
+    xaxis: { title: 'Age (years)', gridcolor: '#eeeae2', range: [18, 92] },
+    yaxis: { title: 'Global WM Free Water (FW)', titlefont: { color: '#6d28d9' }, tickfont: { color: '#6d28d9' }, gridcolor: '#eeeae2', range: [0.135, 0.180] },
+    yaxis2: { title: 'Global WM Tissue FA_t', titlefont: { color: '#0f766e' }, tickfont: { color: '#0f766e' }, overlaying: 'y', side: 'right', showgrid: false, range: [0.465, 0.532] },
+    legend: { orientation: 'h', y: 1.12, x: 0 },
+    shapes: [
+      { type: 'line', x0: 40, x1: 40, y0: 0, y1: 1, yref: 'paper', line: { color: '#0f766e', width: 1.3, dash: 'dot' } }
+    ],
+    annotations: [
+      { x: 40, y: 0.96, yref: 'paper', text: 'FA_t decline onset (~40 yr)', showarrow: false, xanchor: 'left', xshift: 6, font: { size: 11, color: '#0f766e' } }
+    ]
+  }, { responsive: true, displayModeBar: false });
+
+  // CN Decades stacked bar
+  const decs = DATA.cn_decades;
+  Plotly.newPlot('plot-cn-decades', [
+    { x: decs.map(d => d.decade), y: decs.map(d => d.female), name: 'Female CN', type: 'bar', marker: { color: '#7c3aed' } },
+    { x: decs.map(d => d.decade), y: decs.map(d => d.male), name: 'Male CN', type: 'bar', marker: { color: '#0d9488' } }
+  ], {
+    barmode: 'stack', margin: { t: 18, r: 16, b: 46, l: 52 },
+    paper_bgcolor: 'transparent', plot_bgcolor: '#fff',
+    xaxis: { title: 'Age Decade (years)' },
+    yaxis: { title: 'CN Reference Scans (N)', gridcolor: '#eeeae2' },
+    legend: { orientation: 'h', y: 1.12, x: 0 }
+  }, { responsive: true, displayModeBar: false });
+
+  // Rigor & Sensitivity table
+  const sf = DATA.sensitivity.fw, st = DATA.sensitivity.fat, rt = DATA.repeatability.cn_longitudinal;
+  const locoMinFW = Math.min(...Object.values(sf.loco).map(x => x.curve_r));
+  const locoMinFA = Math.min(...Object.values(st.loco).map(x => x.curve_r));
+  document.getElementById('rigor-table').innerHTML = `
+    <table>
+      <thead><tr><th>Validation / Sensitivity Check</th><th class="num">FW Metric</th><th class="num">FA<sub>t</sub> Metric</th><th>Interpretation</th></tr></thead>
+      <tbody>
+        <tr><td>CN Calibration (Median / Tail)</td><td class="num">50.0 / 24.9%</td><td class="num">50.0 / 25.1%</td><td>Exact empirical quantile calibration</td></tr>
+        <tr><td>QR vs. GAMLSS Smooth Spline</td><td class="num">r = ${DATA.models.fw.mni_wm.gamlss_qr_r}</td><td class="num">r = ${DATA.models.fat.mni_wm.gamlss_qr_r}</td><td>Near-identical centile rankings</td></tr>
+        <tr><td>Baseline-Only (1 scan / person)</td><td class="num">r = ${sf.baseline_only.centile_r.toFixed(4)}</td><td class="num">r = ${st.baseline_only.centile_r.toFixed(4)}</td><td>MAD ${sf.baseline_only.centile_mad.toFixed(2)}p / ${st.baseline_only.centile_mad.toFixed(2)}p (no repeat bias)</td></tr>
+        <tr><td>MoCA &ge; 24 Screened CN (PAN)</td><td class="num">r = ${sf.moca24_screened_cn.centile_r.toFixed(4)}</td><td class="num">r = ${st.moca24_screened_cn.centile_r.toFixed(4)}</td><td>Excl. ${sf.moca24_screened_cn.n_excluded_pan} low-MoCA PAN; MAD &le; 0.31p</td></tr>
+        <tr><td>Leave-One-Cohort-Out (Min r)</td><td class="num">r &ge; ${locoMinFW.toFixed(4)}</td><td class="num">r &ge; ${locoMinFA.toFixed(4)}</td><td>No single cohort drives lifespan shape</td></tr>
+        <tr><td>CN Longitudinal ICC (43 pairs)</td><td class="num">ICC ${rt.fw_raw.icc.toFixed(3)}</td><td class="num">ICC ${rt.fat_raw.icc.toFixed(3)}</td><td>vTRM-FW centile ICC = <strong>${rt.vtrm_pct.icc.toFixed(3)}</strong></td></tr>
+        <tr><td>vTRM-FW Burden Independence</td><td class="num">r = ${s.vtrm_fw_indep_r}</td><td class="num">R&sup2; = ${s.vtrm_cond_r2}</td><td>Orthogonal to global FW burden</td></tr>
+      </tbody>
+    </table>
+  `;
+
+  // Cohorts Table
+  const rows = DATA.cohorts.slice().sort((a,b) => b.n_total - a.n_total).map(c => {
+    const grps = Object.entries(c.groups).map(([k,v]) => `${k}:${v}`).join(', ');
+    const role = c.is_external ? '<span class="badge b-chronic">External Val</span>' : (c.n_cn_ref > 0 ? '<span class="badge b-normal">CN Ref + Clin</span>' : '<span class="badge b-early">Clinical / Binned</span>');
+    return `<tr>
+      <td><strong>${c.cohort}</strong></td>
+      <td>${role}</td>
+      <td class="num">${c.n_total}</td>
+      <td class="num">${c.n_cn_ref}</td>
+      <td class="num">${c.age_min != null ? `${c.age_min}&ndash;${c.age_max}` : '&mdash;'}</td>
+      <td class="num">${c.te_ms} ms</td>
+      <td class="num">${c.b_mid || '&mdash;'}</td>
+      <td class="num">${c.reg_r_syn_med != null ? c.reg_r_syn_med.toFixed(3) : '&mdash;'}</td>
+      <td style="font-size:11.5px;color:var(--muted);">${grps}</td>
+    </tr>`;
+  }).join('');
+  document.getElementById('cohorts-table').innerHTML = `
+    <table>
+      <thead><tr><th>Cohort</th><th>Role</th><th class="num">N Total</th><th class="num">N CN Ref</th><th class="num">Age (yr)</th><th class="num">TE</th><th class="num">b<sub>mid</sub></th><th class="num">MNI SyN r</th><th>Diagnostic Groups</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+  `;
+}
+
+// ==================== VIEW 2: 3D MNI152 BRAIN VIEWER ====================
+function initBrainViewer() {
+  // Decompress static template + atlases once
+  getVol('bg', VIEWER.bg_fa_u8_b64);
+  getVol('wm', VIEWER.wm_mask_u8_b64);
+  getVol('depth', VIEWER.depth_u8_b64);
+  getVol('lobe', VIEWER.lobe_u8_b64);
+  getVol('arterial', VIEWER.arterial_u8_b64);
+  getVol('jhu48', VIEWER.jhu48_u8_b64);
+
+  const listEl = document.getElementById('bv-map-list');
+  const mapBEl = document.getElementById('bv-mapb');
+  const cnKeys = Object.keys(VIEWER.maps).filter(k => k.startsWith('CN_'));
+  const dxKeys = Object.keys(VIEWER.maps).filter(k => k.startsWith('DX_'));
+
+  let html = '<div class="map-sec">CN Lifespan Age Bands</div>';
+  cnKeys.forEach(k => {
+    const m = VIEWER.maps[k];
+    html += `<button class="map-item ${k === BV.mapA ? 'active' : ''}" data-key="${k}"><span>${m.label.replace(/ \(N=.*\)/,'')}</span><span class="mono" style="font-size:11px;color:var(--muted);">n=${m.n}</span></button>`;
+  });
+  html += '<div class="map-sec">Clinical Group Atlases</div>';
+  dxKeys.forEach(k => {
+    const m = VIEWER.maps[k];
+    html += `<button class="map-item ${k === BV.mapA ? 'active' : ''}" data-key="${k}"><span>${m.label.replace(/ \(N=.*\)/,'')}</span><span class="mono" style="font-size:11px;color:var(--muted);">n=${m.n}</span></button>`;
+  });
+  listEl.innerHTML = html;
+
+  [...cnKeys, ...dxKeys].forEach(k => {
+    const opt = document.createElement('option');
+    opt.value = k; opt.textContent = VIEWER.maps[k].label;
+    if (k === BV.mapB) opt.selected = true;
+    mapBEl.appendChild(opt);
+  });
+
+  listEl.querySelectorAll('.map-item').forEach(btn => {
+    btn.addEventListener('click', () => {
+      listEl.querySelectorAll('.map-item').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      BV.mapA = btn.dataset.key;
+      drawBrainSlices();
+    });
+  });
+
+  document.querySelectorAll('#bv-metric-seg button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('#bv-metric-seg button').forEach(x => x.classList.remove('active'));
+    b.classList.add('active'); BV.metric = b.dataset.val; drawBrainSlices();
+  }));
+  document.querySelectorAll('#bv-mode-seg button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('#bv-mode-seg button').forEach(x => x.classList.remove('active'));
+    b.classList.add('active'); BV.mode = b.dataset.val;
+    document.getElementById('bv-mapb-wrap').style.display = BV.mode === 'diff' ? 'flex' : 'none';
+    drawBrainSlices();
+  }));
+  mapBEl.addEventListener('change', () => { BV.mapB = mapBEl.value; drawBrainSlices(); });
+  document.getElementById('bv-cmap').addEventListener('change', e => { BV.cmap = e.target.value; drawBrainSlices(); });
+  document.getElementById('bv-opacity').addEventListener('input', e => { BV.opacity = parseFloat(e.target.value); drawBrainSlices(); });
+  document.getElementById('bv-crosshair').addEventListener('change', e => { BV.crosshair = e.target.checked; drawBrainSlices(); });
+  document.getElementById('bv-reset').addEventListener('click', () => { BV.x = 45; BV.y = 55; BV.z = 45; syncSliders(); drawBrainSlices(); });
+
+  ['x','y','z'].forEach(ax => {
+    document.getElementById('sl-' + ax).addEventListener('input', e => { BV[ax] = parseInt(e.target.value); drawBrainSlices(); });
+  });
+
+  // Canvas click handlers
+  function attachClick(cid, plane) {
+    const cv = document.getElementById(cid);
+    const handle = e => {
+      const r = cv.getBoundingClientRect();
+      const fx = Math.max(0, Math.min(0.999, (e.clientX - r.left) / r.width));
+      const fy = Math.max(0, Math.min(0.999, (e.clientY - r.top) / r.height));
+      const [SX, SY, SZ] = VIEWER.shape;
+      if (plane === 'axial') { BV.x = Math.floor(fx * SX); BV.y = Math.floor((1 - fy) * SY); }
+      else if (plane === 'coronal') { BV.x = Math.floor(fx * SX); BV.z = Math.floor((1 - fy) * SZ); }
+      else { BV.y = Math.floor(fx * SY); BV.z = Math.floor((1 - fy) * SZ); }
+      syncSliders(); drawBrainSlices();
+    };
+    let down = false;
+    cv.addEventListener('mousedown', e => { down = true; handle(e); });
+    window.addEventListener('mouseup', () => { down = false; });
+    cv.addEventListener('mousemove', e => { if (down) handle(e); });
+  }
+  attachClick('cv-axial', 'axial');
+  attachClick('cv-coronal', 'coronal');
+  attachClick('cv-sagittal', 'sagittal');
+
+  document.getElementById('bv-save').addEventListener('click', () => {
+    const a = document.createElement('a');
+    a.download = `freewater_mni_${BV.mapA}_${BV.metric}_z${BV.z}.png`;
+    a.href = document.getElementById('cv-axial').toDataURL('image/png');
+    a.click();
+  });
+
+  syncSliders();
+  drawBrainSlices();
+}
+
+function syncSliders() {
+  document.getElementById('sl-x').value = BV.x;
+  document.getElementById('sl-y').value = BV.y;
+  document.getElementById('sl-z').value = BV.z;
+}
+
+function u8ToFloat(u8val, range) {
+  if (u8val === 0) return NaN;
+  return range[0] + ((u8val - 1) / 254.0) * (range[1] - range[0]);
+}
+
+function drawBrainSlices() {
+  const [SX, SY, SZ] = VIEWER.shape;
+  const bg = VOL_CACHE.bg;
+  const mA = VIEWER.maps[BV.mapA];
+  const range = BV.metric === 'fw' ? VIEWER.fw_range : VIEWER.fat_range;
+  const volA = getVol(`${BV.mapA}_${BV.metric}`, BV.metric === 'fw' ? mA.fw_u8_b64 : mA.fat_u8_b64);
+  const volB = BV.mode === 'diff' ? getVol(`${BV.mapB}_${BV.metric}`, BV.metric === 'fw' ? VIEWER.maps[BV.mapB].fw_u8_b64 : VIEWER.maps[BV.mapB].fat_u8_b64) : null;
+
+  const isDiff = BV.mode === 'diff';
+  const diffLim = BV.metric === 'fw' ? 0.08 : 0.12;
+  const cmapUsed = isDiff ? 'div' : BV.cmap;
+
+  document.getElementById('bv-active-title').textContent = isDiff
+    ? `${mA.label}  MINUS  ${VIEWER.maps[BV.mapB].label} (${BV.metric === 'fw' ? 'ΔFW' : 'ΔFA_t'})`
+    : `${mA.label} — ${BV.metric === 'fw' ? 'Free Water (FW)' : 'Tissue FA_t'}`;
+  const mniX = (VIEWER.origin_vox[0] - BV.x) * 2;
+  const mniY = (BV.y - VIEWER.origin_vox[1]) * 2;
+  const mniZ = (BV.z - VIEWER.origin_vox[2]) * 2;
+  document.getElementById('bv-coord-str').textContent = `vox [${BV.x}, ${BV.y}, ${BV.z}] · MNI [${mniX >= 0 ? '+' : ''}${mniX}, ${mniY >= 0 ? '+' : ''}${mniY}, ${mniZ >= 0 ? '+' : ''}${mniZ}] mm`;
+  document.getElementById('lbl-x').textContent = BV.x;
+  document.getElementById('lbl-y').textContent = BV.y;
+  document.getElementById('lbl-z').textContent = BV.z;
+
+  // Colorbar
+  document.getElementById('cb-min').textContent = isDiff ? `−${diffLim.toFixed(2)}` : range[0].toFixed(2);
+  document.getElementById('cb-max').textContent = isDiff ? `+${diffLim.toFixed(2)}` : range[1].toFixed(2);
+  const stops = [];
+  for (let i = 0; i <= 10; i++) {
+    const [r,g,b] = getColor(i/10, cmapUsed);
+    stops.push(`rgb(${r},${g},${b}) ${i*10}%`);
+  }
+  document.getElementById('cb-bar').style.background = `linear-gradient(90deg, ${stops.join(',')})`;
+
+  const idx3 = (x, y, z) => x * SY * SZ + y * SZ + z;
+
+  function renderPlane(cid, w, h, coordFn, chX, chY) {
+    const cv = document.getElementById(cid);
+    const ctx = cv.getContext('2d');
+    const off = document.createElement('canvas');
+    off.width = w; off.height = h;
+    const octx = off.getContext('2d');
+    const img = octx.createImageData(w, h);
+    const d = img.data;
+
+    for (let py = 0; py < h; py++) {
+      for (let px = 0; px < w; px++) {
+        const [x, y, z] = coordFn(px, py);
+        const ii = idx3(x, y, z);
+        const bgVal = bg[ii];
+        let gr = Math.min(255, Math.round(bgVal * 1.15));
+        let r = gr, g = gr, b = gr;
+
+        const uA = volA[ii];
+        if (uA > 0) {
+          let t = null;
+          if (isDiff) {
+            const uB = volB[ii];
+            if (uB > 0) {
+              const vDiff = u8ToFloat(uA, range) - u8ToFloat(uB, range);
+              if (Math.abs(vDiff) > 0.004) t = 0.5 + 0.5 * (vDiff / diffLim);
+            }
+          } else {
+            t = (uA - 1) / 254.0;
+          }
+          if (t !== null) {
+            const [cr, cg, cb] = getColor(t, cmapUsed);
+            const a = BV.opacity;
+            r = Math.round(r * (1 - a) + cr * a);
+            g = Math.round(g * (1 - a) + cg * a);
+            b = Math.round(b * (1 - a) + cb * a);
+          }
+        }
+        const o = (py * w + px) * 4;
+        d[o] = r; d[o+1] = g; d[o+2] = b; d[o+3] = 255;
+      }
+    }
+    octx.putImageData(img, 0, 0);
+    ctx.imageSmoothingEnabled = false;
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    ctx.drawImage(off, 0, 0, cv.width, cv.height);
+
+    if (BV.crosshair) {
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.72)';
+      ctx.lineWidth = 1.25;
+      const sx = (chX + 0.5) / w * cv.width;
+      const sy = (chY + 0.5) / h * cv.height;
+      ctx.beginPath(); ctx.moveTo(sx, 0); ctx.lineTo(sx, cv.height); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, sy); ctx.lineTo(cv.width, sy); ctx.stroke();
+    }
+  }
+
+  renderPlane('cv-axial', SX, SY, (px, py) => [px, SY - 1 - py, BV.z], BV.x, SY - 1 - BV.y);
+  renderPlane('cv-coronal', SX, SZ, (px, py) => [px, BV.y, SZ - 1 - py], BV.x, SZ - 1 - BV.z);
+  renderPlane('cv-sagittal', SY, SZ, (px, py) => [BV.x, px, SZ - 1 - py], BV.y, SZ - 1 - BV.z);
+
+  // Live Anatomical Readout at crosshair
+  const ci = idx3(BV.x, BV.y, BV.z);
+  const fwA = u8ToFloat(getVol(`${BV.mapA}_fw`, mA.fw_u8_b64)[ci], VIEWER.fw_range);
+  const fatA = u8ToFloat(getVol(`${BV.mapA}_fat`, mA.fat_u8_b64)[ci], VIEWER.fat_range);
+  const meta = VIEWER.atlas_meta;
+  const dLab = meta.depth_names[String(VOL_CACHE.depth[ci])] || 'Non-WM / CSF';
+  const lLab = meta.lobe_names[String(VOL_CACHE.lobe[ci])] || '—';
+  const aLab = meta.arterial_names[String(VOL_CACHE.arterial[ci])] || '—';
+  const jLab = meta.jhu48_names[String(VOL_CACHE.jhu48[ci])] || 'Outside JHU-48 Core';
+
+  let diffHtml = '';
+  if (isDiff) {
+    const mB = VIEWER.maps[BV.mapB];
+    const vA = BV.metric === 'fw' ? fwA : fatA;
+    const vB = u8ToFloat(volB[ci], range);
+    const dv = (isFinite(vA) && isFinite(vB)) ? (vA - vB) : NaN;
+    diffHtml = `<div class="readout-row"><span class="readout-k">Diff (A &minus; B)</span><span class="readout-v mono" style="color:${dv >= 0 ? '#be123c' : '#1d4ed8'};">${isFinite(dv) ? (dv >= 0 ? '+' : '') + dv.toFixed(4) : '—'}</span></div>`;
+  }
+
+  document.getElementById('bv-readout').innerHTML = `
+    <div class="readout-row"><span class="readout-k">Atlas FW</span><span class="readout-v mono" style="color:var(--fw);">${isFinite(fwA) ? fwA.toFixed(4) : 'Outside WM'}</span></div>
+    <div class="readout-row"><span class="readout-k">Atlas FA<sub>t</sub></span><span class="readout-v mono" style="color:var(--fat);">${isFinite(fatA) ? fatA.toFixed(4) : 'Outside WM'}</span></div>
+    ${diffHtml}
+    <div class="readout-row"><span class="readout-k">Depth Zone</span><span class="readout-v">${dLab.replace(/_/g,' ')}</span></div>
+    <div class="readout-row"><span class="readout-k">Lobe</span><span class="readout-v">${lLab}</span></div>
+    <div class="readout-row"><span class="readout-k">Arterial Terr.</span><span class="readout-v">${aLab}</span></div>
+    <div class="readout-row"><span class="readout-k">JHU-48 Tract</span><span class="readout-v" style="font-size:11px;">${jLab}</span></div>
+  `;
+}
+
+// ==================== VIEW 3: NORMATIVE CHARTS ====================
+let CH_MODE = 'dual', MS_METRIC = 'fw';
+const CAT_REGIONS = {
+  core: ['mni_wm', 'pv', 'distal'],
+  lobe: ['lobe_frontal', 'lobe_parietal', 'lobe_occipital', 'lobe_temporal', 'lobe_insula', 'lobe_cerebellum'],
+  arterial: ['art_aca', 'art_mca', 'art_pca', 'art_vb'],
+  jhu: []
+};
+
+function initChartsView() {
+  CAT_REGIONS.jhu = Object.keys(DATA.models.fw).filter(k => k.startsWith('jhu')).sort();
+
+  const populateRegions = () => {
+    const cat = document.getElementById('ch-cat').value;
+    const sel = document.getElementById('ch-region');
+    sel.innerHTML = '';
+    CAT_REGIONS[cat].forEach(k => {
+      const opt = document.createElement('option');
+      opt.value = k; opt.textContent = DATA.models.fw[k].label;
+      sel.appendChild(opt);
+    });
+    renderNormativeCharts();
+  };
+
+  document.getElementById('ch-cat').addEventListener('change', populateRegions);
+  ['ch-region', 'ch-sex', 'ch-gamlss', 'ch-boot'].forEach(id => {
+    document.getElementById(id).addEventListener('change', renderNormativeCharts);
+  });
+  document.querySelectorAll('#ch-mode-seg button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('#ch-mode-seg button').forEach(x => x.classList.remove('active'));
+    b.classList.add('active'); CH_MODE = b.dataset.val; renderNormativeCharts();
+  }));
+  document.querySelectorAll('#ms-metric-seg button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('#ms-metric-seg button').forEach(x => x.classList.remove('active'));
+    b.classList.add('active'); MS_METRIC = b.dataset.val; renderMilestonesChart();
+  }));
+
+  populateRegions();
+  renderMilestonesChart();
+  renderJhuShiftChart();
+}
+
+function renderNormativeCharts() {
+  const rkey = document.getElementById('ch-region').value;
+  const sex = document.getElementById('ch-sex').value;
+  const showGamlss = document.getElementById('ch-gamlss').checked;
+  const showBoot = document.getElementById('ch-boot').checked;
+
+  const cont = document.getElementById('charts-container');
+  const cFW = document.getElementById('card-ch-fw');
+  const cFA = document.getElementById('card-ch-fat');
+  cFW.style.display = (CH_MODE === 'dual' || CH_MODE === 'fw') ? 'block' : 'none';
+  cFA.style.display = (CH_MODE === 'dual' || CH_MODE === 'fat') ? 'block' : 'none';
+  cont.className = CH_MODE === 'dual' ? 'grid-2' : '';
+
+  const drawOne = (metric, divId, titleId, badgeId, accent, fillRgba) => {
+    const m = DATA.models[metric][rkey];
+    document.getElementById(titleId).innerHTML = `${m.label} &mdash; ${metric === 'fw' ? 'Free Water (FW)' : 'Tissue FA<sub>t</sub>'}`;
+    document.getElementById(badgeId).textContent = m.gamlss_qr_r ? `QR vs GAMLSS r = ${m.gamlss_qr_r}` : `Onset ~${m.milestones.onset_age_yr || '—'} yr`;
+
+    const ages = DATA.age_grid;
+    const grid = sex === 'M' ? m.grid_m : (sex === 'F' ? m.grid_f : m.grid_m.map((r,i) => r.map((v,j) => 0.5*(v + m.grid_f[i][j]))));
+    // grid rows: 0=5th, 1=10th, 2=25th, 3=50th, 4=75th, 5=90th, 6=95th
+    const traces = [
+      { x: [...ages, ...[...ages].reverse()], y: [...grid[6], ...[...grid[0]].reverse()], fill: 'toself', fillcolor: fillRgba.outer, line: { color: 'transparent' }, name: '5th–95th Band', hoverinfo: 'skip' },
+      { x: [...ages, ...[...ages].reverse()], y: [...grid[4], ...[...grid[2]].reverse()], fill: 'toself', fillcolor: fillRgba.inner, line: { color: 'transparent' }, name: '25th–75th IQR', hoverinfo: 'skip' },
+      { x: ages, y: grid[0], name: '5th', line: { color: accent, width: 1.2, dash: 'dot' } },
+      { x: ages, y: grid[1], name: '10th', line: { color: accent, width: 1, dash: 'dash' }, visible: 'legendonly' },
+      { x: ages, y: grid[2], name: '25th', line: { color: accent, width: 1.4, dash: 'dash' } },
+      { x: ages, y: grid[3], name: '50th (Median)', line: { color: accent, width: 3 } },
+      { x: ages, y: grid[4], name: '75th', line: { color: accent, width: 1.4, dash: 'dash' } },
+      { x: ages, y: grid[5], name: '90th', line: { color: accent, width: 1, dash: 'dash' }, visible: 'legendonly' },
+      { x: ages, y: grid[6], name: '95th', line: { color: accent, width: 1.2, dash: 'dot' } }
+    ];
+
+    if (showBoot && m.boot_med_ci_lo) {
+      traces.push({
+        x: [...ages, ...[...ages].reverse()],
+        y: [...m.boot_med_ci_hi, ...[...m.boot_med_ci_lo].reverse()],
+        fill: 'toself', fillcolor: 'rgba(28,25,23,0.12)', line: { color: 'transparent' },
+        name: '95% Bootstrap CI (Med)', hoverinfo: 'skip'
+      });
+    }
+    if (showGamlss && m.gamlss_grid_f) {
+      const gg = sex === 'M' ? m.gamlss_grid_m : m.gamlss_grid_f;
+      traces.push({ x: ages, y: gg[3], name: 'GAMLSS 50th', line: { color: '#ea580c', width: 2, dash: 'dot' } });
+      traces.push({ x: ages, y: gg[6], name: 'GAMLSS 95th', line: { color: '#ea580c', width: 1.2, dash: 'dot' } });
+    }
+    if (rkey === 'mni_wm') {
+      const pts = DATA.binned_cn[metric].filter(p => sex === 'both' || p.sex === sex);
+      traces.push({
+        x: pts.map(p => p.age), y: pts.map(p => p.med), mode: 'markers', name: 'Empirical CN 2-yr Bins',
+        marker: { color: '#1c1917', size: pts.map(p => Math.min(10, 4 + Math.log(p.n))), opacity: 0.45 },
+        hovertemplate: 'Age ~%{x}y<br>Bin Median: %{y:.4f}<extra></extra>'
+      });
+    }
+
+    Plotly.newPlot(divId, traces, {
+      margin: { t: 12, r: 16, b: 44, l: 56 },
+      paper_bgcolor: 'transparent', plot_bgcolor: '#fff',
+      xaxis: { title: 'Age (years)', gridcolor: '#e8edf5', dtick: 10, range: [18, 92] },
+      yaxis: { title: metric === 'fw' ? 'Free Water Fraction (FW)' : 'FW-Corrected Tissue FA_t', gridcolor: '#e8edf5' },
+      legend: { orientation: 'h', y: -0.22, font: { size: 11 } }
+    }, { responsive: true, displayModeBar: false });
+  };
+
+  if (CH_MODE !== 'fat') drawOne('fw', 'plot-ch-fw', 'title-ch-fw', 'badge-ch-fw', '#6d28d9', { outer: 'rgba(109,40,217,0.08)', inner: 'rgba(109,40,217,0.16)' });
+  if (CH_MODE !== 'fw') drawOne('fat', 'plot-ch-fat', 'title-ch-fat', 'badge-ch-fat', '#0f766e', { outer: 'rgba(15,118,110,0.08)', inner: 'rgba(15,118,110,0.16)' });
+}
+
+function renderMilestonesChart() {
+  const keys = ['pv', 'distal', 'lobe_frontal', 'lobe_parietal', 'lobe_occipital', 'art_aca', 'art_mca', 'art_pca'];
+  const colors = ['#6d28d9', '#a855f7', '#dc2626', '#ea580c', '#0284c7', '#0f766e', '#16a34a', '#ca8a04'];
+  const traces = keys.map((k, idx) => {
+    const m = DATA.models[MS_METRIC][k];
+    const y = m.milestones.slope_dlog_age.map(v => MS_METRIC === 'fat' ? -v : v);
+    return { x: DATA.age_grid, y, name: `${m.label.replace(' WM','').replace(' Territory','')} (${m.milestones.onset_age_yr}y)`, line: { color: colors[idx], width: 2.2 } };
+  });
+  Plotly.newPlot('plot-milestones', traces, {
+    margin: { t: 10, r: 16, b: 44, l: 56 },
+    paper_bgcolor: 'transparent', plot_bgcolor: '#fff',
+    xaxis: { title: 'Age (years)', gridcolor: '#eeeae2', range: [18, 92] },
+    yaxis: { title: MS_METRIC === 'fw' ? 'FW Slope dQ50 / d log(age)' : 'FA_t Decline Rate −dQ50 / d log(age)', gridcolor: '#eeeae2', zeroline: true },
+    legend: { orientation: 'h', y: -0.25, font: { size: 10.5 } }
+  }, { responsive: true, displayModeBar: false });
+}
+
+function renderJhuShiftChart() {
+  const items = CAT_REGIONS.jhu.map(k => {
+    const fw = DATA.models.fw[k].milestones;
+    const fa = DATA.models.fat[k].milestones;
+    return {
+      key: k, name: DATA.models.fw[k].label,
+      dfw: +(fw.val_at_85 - fw.val_at_25).toFixed(4),
+      dfat: +(fa.val_at_25 - fa.val_at_85).toFixed(4)
+    };
+  }).sort((a,b) => b.dfat - a.dfat).slice(0, 18);
+
+  Plotly.newPlot('plot-jhu48-shift', [
+    { y: items.map(x => x.name), x: items.map(x => x.dfat), name: 'FA_t Drop (25→85y)', type: 'bar', orientation: 'h', marker: { color: '#0f766e' } },
+    { y: items.map(x => x.name), x: items.map(x => x.dfw), name: 'FW Rise (25→85y)', type: 'bar', orientation: 'h', marker: { color: '#6d28d9' } }
+  ], {
+    barmode: 'group', margin: { t: 8, r: 16, b: 40, l: 215 },
+    paper_bgcolor: 'transparent', plot_bgcolor: '#fff',
+    xaxis: { title: 'Lifespan Change Magnitude (25 → 85 yr)', gridcolor: '#eeeae2' },
+    yaxis: { autorange: 'reversed', tickfont: { size: 10.5 } },
+    legend: { orientation: 'h', y: 1.11, x: 0 }
+  }, { responsive: true, displayModeBar: false });
+
+  document.getElementById('plot-jhu48-shift').on('plotly_click', ev => {
+    const nm = ev.points[0].y;
+    const hit = items.find(x => x.name === nm);
+    if (hit) {
+      document.getElementById('ch-cat').value = 'jhu';
+      const sel = document.getElementById('ch-region');
+      sel.innerHTML = '';
+      CAT_REGIONS.jhu.forEach(k => { const o = document.createElement('option'); o.value = k; o.textContent = DATA.models.fw[k].label; sel.appendChild(o); });
+      sel.value = hit.key;
+      renderNormativeCharts();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  });
+}
+
+// ==================== VIEW 4: PATIENT LOOKUP & LONGITUDINAL ====================
+let LONG_VISITS = [
+  { label: 'T1 (Baseline)', age: 68, te: 75, fw: 0.162, fat: 0.498 },
+  { label: 'T2 (+4 yr)', age: 72, te: 75, fw: 0.184, fat: 0.492 },
+  { label: 'T3 (+8 yr)', age: 76, te: 75, fw: 0.197, fat: 0.456 }
+];
+
+function initLookupView() {
+  document.querySelectorAll('#lk-sub-seg button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('#lk-sub-seg button').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    const v = b.dataset.val;
+    document.getElementById('lk-panel-single').style.display = v === 'single' ? 'block' : 'none';
+    document.getElementById('lk-panel-long').style.display = v === 'long' ? 'block' : 'none';
+    document.getElementById('lk-panel-batch').style.display = v === 'batch' ? 'block' : 'none';
+    setTimeout(() => window.dispatchEvent(new Event('resize')), 40);
+  }));
+
+  document.getElementById('btn-score-single').addEventListener('click', scoreSinglePatient);
+  ['in-age', 'in-sex', 'in-te', 'in-reg', 'in-fw', 'in-fat'].forEach(id => {
+    document.getElementById(id).addEventListener('change', scoreSinglePatient);
+  });
+
+  // Longitudinal controls
+  document.getElementById('lg-add').addEventListener('click', () => {
+    const last = LONG_VISITS[LONG_VISITS.length - 1] || { age: 70, te: 75, fw: 0.17, fat: 0.49 };
+    LONG_VISITS.push({ label: `T${LONG_VISITS.length + 1}`, age: last.age + 2, te: last.te, fw: +(last.fw + 0.008).toFixed(3), fat: +(last.fat - 0.01).toFixed(3) });
+    renderLongitudinal();
+  });
+  document.getElementById('lg-plot-btn').addEventListener('click', renderLongitudinal);
+  document.getElementById('lg-sex').addEventListener('change', renderLongitudinal);
+
+  // Batch CSV
+  document.getElementById('btn-batch-demo').addEventListener('click', () => {
+    document.getElementById('batch-csv-in').value =
+`id,age,sex,te_ms,wm_fw,wm_fat
+PT_001,28,F,75,0.145,0.521
+PT_002,64,M,75,0.161,0.502
+PT_003,73,M,90,0.209,0.501
+PT_004,76,F,75,0.196,0.451
+PT_005,81,M,71,0.189,0.432
+PT_006,42,F,59,0.132,0.470`;
+    scoreBatchCSV();
+  });
+  document.getElementById('btn-batch-run').addEventListener('click', scoreBatchCSV);
+  document.getElementById('btn-batch-dl').addEventListener('click', () => {
+    const blob = new Blob([BATCH_SCORED_CSV], { type: 'text/csv' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'freewater_normative_scored.csv'; a.click();
+  });
+
+  scoreSinglePatient();
+  renderLongitudinal();
+}
+
+window.loadSinglePreset = function(age, sex, te, fw, fat) {
+  document.getElementById('in-age').value = age;
+  document.getElementById('in-sex').value = sex;
+  document.getElementById('in-te').value = te;
+  document.getElementById('in-fw').value = fw;
+  document.getElementById('in-fat').value = fat;
+  scoreSinglePatient();
+};
+
+function adjustForTE(val, te, slopePerMs) {
+  return val - slopePerMs * (te - 75.0);
+}
+
+function scoreSinglePatient() {
+  const age = parseFloat(document.getElementById('in-age').value) || 70;
+  const sex = document.getElementById('in-sex').value;
+  const te = parseFloat(document.getElementById('in-te').value) || 75;
+  const rkey = document.getElementById('in-reg').value;
+  const rawFW = parseFloat(document.getElementById('in-fw').value);
+  const rawFAt = parseFloat(document.getElementById('in-fat').value);
+
+  const mFW = DATA.models.fw[rkey], mFA = DATA.models.fat[rkey];
+  const gFW = sex === 'M' ? mFW.grid_m : mFW.grid_f;
+  const gFA = sex === 'M' ? mFA.grid_m : mFA.grid_f;
+
+  const harmFW = adjustForTE(rawFW, te, mFW.te_slope_per_10ms / 10.0);
+  const harmFAt = adjustForTE(rawFAt, te, mFA.te_slope_per_10ms / 10.0);
+  const pFW = scoreFromGrid(age, harmFW, gFW);
+  const pFAt = scoreFromGrid(age, harmFAt, gFA);
+  const st = getStageInfo(pFW, pFAt);
+
+  document.getElementById('single-result-card').innerHTML = `
+    <div style="padding:14px;border-radius:10px;background:var(--surface-alt);border:1px solid var(--border);">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+        <span class="badge ${st.cls}" style="font-size:12.5px;padding:5px 11px;">${st.label}</span>
+        <span class="mono" style="font-size:11.5px;color:var(--muted);">TE-harm (75 ms): FW=${harmFW.toFixed(4)}, FA<sub>t</sub>=${harmFAt.toFixed(4)}</span>
+      </div>
+      <div class="grid-2" style="gap:10px;margin:8px 0;">
+        <div style="background:#fff;padding:10px 12px;border-radius:8px;border:1px solid #ddd6fe;">
+          <div style="font-size:11px;color:var(--muted);font-weight:600;">FREE WATER PERCENTILE</div>
+          <div style="font-size:24px;font-weight:800;color:var(--fw);">p${pFW.toFixed(1)}</div>
+          <div style="font-size:11px;color:var(--muted);">${pFW >= 75 ? 'Elevated (&ge;75th pct)' : 'Within expected range'}</div>
+        </div>
+        <div style="background:#fff;padding:10px 12px;border-radius:8px;border:1px solid #99f6e4;">
+          <div style="font-size:11px;color:var(--muted);font-weight:600;">TISSUE FA<sub>t</sub> PERCENTILE</div>
+          <div style="font-size:24px;font-weight:800;color:var(--fat);">p${pFAt.toFixed(1)}</div>
+          <div style="font-size:11px;color:var(--muted);">${pFAt <= 25 ? 'Reduced (&le;25th pct)' : 'Preserved axonal integrity'}</div>
+        </div>
+      </div>
+      <p style="margin:6px 0 0;font-size:12.5px;color:var(--text);">${st.desc}</p>
+    </div>
+  `;
+
+  // Age-matched reference table
+  const ages = DATA.age_grid;
+  const idx = Math.min(ages.length - 1, Math.max(0, Math.round(age - ages[0])));
+  document.getElementById('lk-ref-sub').textContent = `${mFW.label} · ${sex === 'M' ? 'Male' : 'Female'}, Age ${ages[idx]} yr (TE = 75 ms)`;
+  const qLabels = ['5th', '10th', '25th', '50th (Med)', '75th', '90th', '95th'];
+  document.getElementById('lk-ref-table').innerHTML = `
+    <table>
+      <thead><tr><th>Metric</th>${qLabels.map(l => `<th class="num">${l}</th>`).join('')}</tr></thead>
+      <tbody>
+        <tr><td style="color:var(--fw);font-weight:700;">Free Water (FW)</td>${gFW.map(r => `<td class="num">${r[idx].toFixed(4)}</td>`).join('')}</tr>
+        <tr><td style="color:var(--fat);font-weight:700;">Tissue FA<sub>t</sub></td>${gFA.map(r => `<td class="num">${r[idx].toFixed(4)}</td>`).join('')}</tr>
+      </tbody>
+    </table>
+  `;
+
+  // Mini Quadrant Plot
+  Plotly.newPlot('plot-single-quad', [
+    { x: [pFW], y: [pFAt], mode: 'markers+text', text: [`Patient (${st.code})`], textposition: 'top center', marker: { size: 14, color: '#be123c', line: { color: '#fff', width: 2 } }, showlegend: false }
+  ], {
+    margin: { t: 14, r: 14, b: 40, l: 50 }, paper_bgcolor: 'transparent', plot_bgcolor: '#fff',
+    xaxis: { title: 'FW Percentile (↑ worse)', range: [0, 100], gridcolor: '#eeeae2' },
+    yaxis: { title: 'FA_t Percentile (↓ worse)', range: [0, 100], gridcolor: '#eeeae2' },
+    shapes: [
+      { type: 'rect', x0: 0, x1: 75, y0: 25, y1: 100, fillcolor: 'rgba(4,120,87,0.06)', line: { width: 0 } },
+      { type: 'rect', x0: 75, x1: 100, y0: 25, y1: 100, fillcolor: 'rgba(180,83,9,0.08)', line: { width: 0 } },
+      { type: 'rect', x0: 75, x1: 100, y0: 0, y1: 25, fillcolor: 'rgba(190,18,60,0.10)', line: { width: 0 } },
+      { type: 'line', x0: 75, x1: 75, y0: 0, y1: 100, line: { color: '#78716c', dash: 'dash', width: 1.2 } },
+      { type: 'line', x0: 0, x1: 100, y0: 25, y1: 25, line: { color: '#78716c', dash: 'dash', width: 1.2 } }
+    ],
+    annotations: [
+      { x: 37, y: 92, text: 'Q1 Normal', showarrow: false, font: { size: 11, color: '#047857' } },
+      { x: 87, y: 92, text: 'Q2 Early FW', showarrow: false, font: { size: 11, color: '#b45309' } },
+      { x: 87, y: 8, text: 'Q3 Late Axonal', showarrow: false, font: { size: 11, color: '#be123c' } },
+      { x: 37, y: 8, text: 'Q4 Chronic', showarrow: false, font: { size: 11, color: '#3730a3' } }
+    ]
+  }, { responsive: true, displayModeBar: false });
+
+  // Single Patient Centile Curves
+  const plotSingleCurve = (divId, grid, ptVal, ptPct, title, color, fill) => {
+    Plotly.newPlot(divId, [
+      { x: [...ages, ...[...ages].reverse()], y: [...grid[6], ...[...grid[0]].reverse()], fill: 'toself', fillcolor: fill, line: { color: 'transparent' }, showlegend: false, hoverinfo: 'skip' },
+      { x: ages, y: grid[0], line: { color, width: 1, dash: 'dot' }, name: '5th/95th', showlegend: false },
+      { x: ages, y: grid[2], line: { color, width: 1.2, dash: 'dash' }, name: '25th/75th', showlegend: false },
+      { x: ages, y: grid[3], line: { color, width: 2.5 }, name: '50th', showlegend: false },
+      { x: ages, y: grid[4], line: { color, width: 1.2, dash: 'dash' }, showlegend: false },
+      { x: ages, y: grid[6], line: { color, width: 1, dash: 'dot' }, showlegend: false },
+      { x: [age], y: [ptVal], mode: 'markers+text', text: [`p${ptPct.toFixed(1)}`], textposition: 'top center', marker: { size: 13, color: '#be123c', line: { color: '#fff', width: 2 } }, showlegend: false }
+    ], {
+      title: { text: title, font: { size: 13.5 } }, margin: { t: 36, r: 14, b: 40, l: 52 },
+      paper_bgcolor: 'transparent', plot_bgcolor: '#fff',
+      xaxis: { title: 'Age (yr)', gridcolor: '#eeeae2', range: [18, 92] },
+      yaxis: { gridcolor: '#eeeae2' }
+    }, { responsive: true, displayModeBar: false });
+  };
+  plotSingleCurve('plot-single-fw', gFW, harmFW, pFW, `${mFW.label} — Free Water (p${pFW.toFixed(1)})`, '#6d28d9', 'rgba(109,40,217,0.10)');
+  plotSingleCurve('plot-single-fat', gFA, harmFAt, pFAt, `${mFA.label} — Tissue FA_t (p${pFAt.toFixed(1)})`, '#0f766e', 'rgba(15,118,110,0.10)');
+}
+
+function renderLongitudinal() {
+  const sex = document.getElementById('lg-sex').value;
+  const mFW = DATA.models.fw.mni_wm, mFA = DATA.models.fat.mni_wm;
+  const gFW = sex === 'M' ? mFW.grid_m : mFW.grid_f;
+  const gFA = sex === 'M' ? mFA.grid_m : mFA.grid_f;
+
+  const tbody = document.getElementById('lg-tbody');
+  tbody.innerHTML = '';
+  const scored = LONG_VISITS.map((v, idx) => {
+    const hFW = adjustForTE(v.fw, v.te, mFW.te_slope_per_10ms / 10.0);
+    const hFA = adjustForTE(v.fat, v.te, mFA.te_slope_per_10ms / 10.0);
+    const pFW = scoreFromGrid(v.age, hFW, gFW);
+    const pFA = scoreFromGrid(v.age, hFA, gFA);
+    const st = getStageInfo(pFW, pFA);
+
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><input type="text" value="${v.label}" style="width:120px;" onchange="LONG_VISITS[${idx}].label=this.value" /></td>
+      <td><input type="number" value="${v.age}" step="0.5" style="width:74px;" onchange="LONG_VISITS[${idx}].age=parseFloat(this.value)" /></td>
+      <td><input type="number" value="${v.te}" step="1" style="width:68px;" onchange="LONG_VISITS[${idx}].te=parseFloat(this.value)" /></td>
+      <td><input type="number" value="${v.fw}" step="0.005" style="width:82px;" onchange="LONG_VISITS[${idx}].fw=parseFloat(this.value)" /></td>
+      <td><input type="number" value="${v.fat}" step="0.005" style="width:82px;" onchange="LONG_VISITS[${idx}].fat=parseFloat(this.value)" /></td>
+      <td class="num" style="color:var(--fw);font-weight:700;">p${pFW.toFixed(1)}</td>
+      <td class="num" style="color:var(--fat);font-weight:700;">p${pFA.toFixed(1)}</td>
+      <td><span class="badge ${st.cls}">${st.code}</span></td>
+      <td><button class="btn" style="padding:3px 8px;" onclick="LONG_VISITS.splice(${idx},1);renderLongitudinal();">&times;</button></td>
+    `;
+    tbody.appendChild(tr);
+    return { ...v, hFW, hFA, pFW, pFA, st };
+  });
+
+  const ages = DATA.age_grid;
+  const plotLg = (divId, grid, yVals, title, color, fill) => {
+    Plotly.newPlot(divId, [
+      { x: [...ages, ...[...ages].reverse()], y: [...grid[6], ...[...grid[0]].reverse()], fill: 'toself', fillcolor: fill, line: { color: 'transparent' }, showlegend: false, hoverinfo: 'skip' },
+      { x: ages, y: grid[3], line: { color, width: 2 }, showlegend: false },
+      { x: ages, y: grid[2], line: { color, width: 1, dash: 'dash' }, showlegend: false },
+      { x: ages, y: grid[4], line: { color, width: 1, dash: 'dash' }, showlegend: false },
+      { x: scored.map(s => s.age), y: yVals, mode: 'lines+markers+text', text: scored.map((s,i) => `T${i+1}`), textposition: 'top center', line: { color: '#be123c', width: 2.8 }, marker: { size: 10, color: '#be123c' }, showlegend: false }
+    ], {
+      title: { text: title, font: { size: 13 } }, margin: { t: 34, r: 12, b: 38, l: 48 },
+      paper_bgcolor: 'transparent', plot_bgcolor: '#fff',
+      xaxis: { title: 'Age (yr)', gridcolor: '#eeeae2', range: [Math.max(18, Math.min(...scored.map(s=>s.age)) - 10), Math.min(92, Math.max(...scored.map(s=>s.age)) + 10)] },
+      yaxis: { gridcolor: '#eeeae2' }
+    }, { responsive: true, displayModeBar: false });
+  };
+  plotLg('plot-lg-fw', gFW, scored.map(s => s.hFW), 'Longitudinal Free Water', '#6d28d9', 'rgba(109,40,217,0.10)');
+  plotLg('plot-lg-fat', gFA, scored.map(s => s.hFA), 'Longitudinal Tissue FA_t', '#0f766e', 'rgba(15,118,110,0.10)');
+
+  Plotly.newPlot('plot-lg-quad', [
+    { x: scored.map(s => s.pFW), y: scored.map(s => s.pFA), mode: 'lines+markers+text', text: scored.map((s,i) => `T${i+1}`), textposition: 'top right', line: { color: '#be123c', width: 2.5 }, marker: { size: 11, color: scored.map((_,i) => i === scored.length-1 ? '#be123c' : '#6d28d9') }, showlegend: false }
+  ], {
+    title: { text: 'Stage-Quadrant Progression', font: { size: 13 } }, margin: { t: 34, r: 12, b: 38, l: 48 },
+    paper_bgcolor: 'transparent', plot_bgcolor: '#fff',
+    xaxis: { title: 'FW Centile', range: [0, 100], gridcolor: '#eeeae2' },
+    yaxis: { title: 'FA_t Centile', range: [0, 100], gridcolor: '#eeeae2' },
+    shapes: [
+      { type: 'line', x0: 75, x1: 75, y0: 0, y1: 100, line: { color: '#78716c', dash: 'dash' } },
+      { type: 'line', x0: 0, x1: 100, y0: 25, y1: 25, line: { color: '#78716c', dash: 'dash' } }
+    ]
+  }, { responsive: true, displayModeBar: false });
+}
+
+function scoreBatchCSV() {
+  const txt = document.getElementById('batch-csv-in').value.trim();
+  if (!txt) return;
+  const lines = txt.split(/\r?\n/).filter(l => l.trim());
+  const hdr = lines[0].split(',').map(s => s.trim().toLowerCase());
+  const iId = hdr.indexOf('id'), iAge = hdr.indexOf('age'), iSex = hdr.indexOf('sex'), iTe = hdr.indexOf('te_ms'), iFW = hdr.indexOf('wm_fw'), iFA = hdr.indexOf('wm_fat');
+  const mFW = DATA.models.fw.mni_wm, mFA = DATA.models.fat.mni_wm;
+
+  const outLines = ['id,age,sex,te_ms,wm_fw_harm,wm_fat_harm,fw_percentile,fat_percentile,stage_quadrant'];
+  let tbl = '<table><thead><tr><th>ID</th><th class="num">Age</th><th>Sex</th><th class="num">TE</th><th class="num">FW (75ms)</th><th class="num">FA<sub>t</sub> (75ms)</th><th class="num">FW Pct</th><th class="num">FA<sub>t</sub> Pct</th><th>Stage</th></tr></thead><tbody>';
+  for (let i = 1; i < lines.length; i++) {
+    const c = lines[i].split(',').map(s => s.trim());
+    const id = iId >= 0 ? c[iId] : `Row_${i}`;
+    const age = parseFloat(c[iAge]);
+    const sex = (c[iSex] || 'F').toUpperCase().startsWith('M') ? 'M' : 'F';
+    const te = iTe >= 0 ? (parseFloat(c[iTe]) || 75) : 75;
+    const fw = parseFloat(c[iFW]), fat = parseFloat(c[iFA]);
+    if (!isFinite(age) || !isFinite(fw) || !isFinite(fat)) continue;
+    const hFW = adjustForTE(fw, te, mFW.te_slope_per_10ms / 10.0);
+    const hFA = adjustForTE(fat, te, mFA.te_slope_per_10ms / 10.0);
+    const pFW = scoreFromGrid(age, hFW, sex === 'M' ? mFW.grid_m : mFW.grid_f);
+    const pFA = scoreFromGrid(age, hFA, sex === 'M' ? mFA.grid_m : mFA.grid_f);
+    const st = getStageInfo(pFW, pFA);
+    outLines.push(`${id},${age},${sex},${te},${hFW.toFixed(4)},${hFA.toFixed(4)},${pFW.toFixed(1)},${pFA.toFixed(1)},${st.code}`);
+    tbl += `<tr><td><strong>${id}</strong></td><td class="num">${age}</td><td>${sex}</td><td class="num">${te}</td><td class="num">${hFW.toFixed(4)}</td><td class="num">${hFA.toFixed(4)}</td><td class="num" style="color:var(--fw);font-weight:700;">p${pFW.toFixed(1)}</td><td class="num" style="color:var(--fat);font-weight:700;">p${pFA.toFixed(1)}</td><td><span class="badge ${st.cls}">${st.label}</span></td></tr>`;
+  }
+  tbl += '</tbody></table>';
+  BATCH_SCORED_CSV = outLines.join('\n');
+  document.getElementById('batch-out-wrap').innerHTML = tbl;
+  document.getElementById('btn-batch-dl').disabled = false;
+}
+
+// ==================== VIEW 5: CLINICAL STAGING & BIOMARKERS ====================
+function initClinicalView() {
+  const strip = document.getElementById('arch-strip');
+  strip.innerHTML = '';
+  DATA.archetypes.forEach((a, idx) => {
+    const btn = document.createElement('button');
+    btn.className = 'arch-btn' + (idx === 2 ? ' active' : '');
+    btn.dataset.id = a.id;
+    btn.innerHTML = `
+      <div class="arch-name">${a.title.replace(' (Archetype)','')}</div>
+      <div class="arch-meta">${a.age}${a.sex} &middot; Group N=${a.n_group}</div>
+      <div class="arch-nums">
+        <span style="color:var(--fw);">FW p${a.fw_pct}</span>
+        <span style="color:var(--fat);">FA<sub>t</sub> p${a.fat_pct}</span>
+      </div>
+    `;
+    btn.addEventListener('click', () => {
+      strip.querySelectorAll('.arch-btn').forEach(x => x.classList.remove('active'));
+      btn.classList.add('active');
+      ACTIVE_ARCH = a;
+      renderArchetypePanels();
+    });
+    strip.appendChild(btn);
+  });
+  ACTIVE_ARCH = DATA.archetypes[2] || DATA.archetypes[0];
+  renderArchetypePanels();
+  renderClinicalValidationPlots();
+}
+
+function renderArchetypePanels() {
+  const a = ACTIVE_ARCH;
+  const cv = DATA.clinical_validation;
+  const grpOrder = ['CN', 'MCI', 'AD', 'PD', 'Epilepsy', 'Tumor', 'SHIVA_Control', 'SHIVA_cSVD'].filter(k => cv[k]);
+  const grpColors = { CN: '#047857', MCI: '#d97706', AD: '#be123c', PD: '#7c3aed', Epilepsy: '#2563eb', Tumor: '#475569', SHIVA_Control: '#14b8a6', SHIVA_cSVD: '#e11d48' };
+
+  // Quadrant 1: FW x FA_t (all clinical group medians + active archetype highlighted)
+  Plotly.newPlot('plot-clin-stage-quad', [
+    {
+      x: grpOrder.map(g => cv[g].fw_pct_med), y: grpOrder.map(g => cv[g].fat_pct_med),
+      mode: 'markers+text', text: grpOrder.map(g => g.replace('_',' ')),
+      textposition: 'top center', textfont: { size: 11 },
+      marker: { size: grpOrder.map(g => Math.max(10, Math.min(20, Math.sqrt(cv[g].n) * 0.8))), color: grpOrder.map(g => grpColors[g]), opacity: 0.78, line: { color: '#fff', width: 1.5 } },
+      name: 'Cohort Medians', hovertemplate: '<b>%{text}</b><br>FW med: p%{x}<br>FA_t med: p%{y}<extra></extra>'
+    },
+    {
+      x: [a.fw_pct], y: [a.fat_pct], mode: 'markers', name: 'Selected Archetype',
+      marker: { size: 22, color: 'transparent', line: { color: '#1c1917', width: 3 }, symbol: 'circle-open' },
+      hoverinfo: 'skip'
+    }
+  ], {
+    margin: { t: 14, r: 16, b: 44, l: 54 }, paper_bgcolor: 'transparent', plot_bgcolor: '#fff',
+    xaxis: { title: 'Free Water Percentile (↑ worse)', range: [0, 100], gridcolor: '#eeeae2' },
+    yaxis: { title: 'Tissue FA_t Percentile (↓ worse)', range: [0, 100], gridcolor: '#eeeae2' },
+    showlegend: false,
+    shapes: [
+      { type: 'rect', x0: 0, x1: 75, y0: 25, y1: 100, fillcolor: 'rgba(4,120,87,0.05)', line: { width: 0 } },
+      { type: 'rect', x0: 75, x1: 100, y0: 25, y1: 100, fillcolor: 'rgba(180,83,9,0.08)', line: { width: 0 } },
+      { type: 'rect', x0: 75, x1: 100, y0: 0, y1: 25, fillcolor: 'rgba(190,18,60,0.10)', line: { width: 0 } },
+      { type: 'rect', x0: 0, x1: 75, y0: 0, y1: 25, fillcolor: 'rgba(55,48,163,0.06)', line: { width: 0 } },
+      { type: 'line', x0: 75, x1: 75, y0: 0, y1: 100, line: { color: '#78716c', dash: 'dash' } },
+      { type: 'line', x0: 0, x1: 100, y0: 25, y1: 25, line: { color: '#78716c', dash: 'dash' } }
+    ],
+    annotations: [
+      { x: 18, y: 94, text: 'Q1 Normal', showarrow: false, font: { size: 11, color: '#047857' } },
+      { x: 87, y: 94, text: 'Q2 Early FW', showarrow: false, font: { size: 11, color: '#b45309' } },
+      { x: 87, y: 6, text: 'Q3 Late Axonal', showarrow: false, font: { size: 11, color: '#be123c' } },
+      { x: 18, y: 6, text: 'Q4 Axonal Loss', showarrow: false, font: { size: 11, color: '#3730a3' } }
+    ]
+  }, { responsive: true, displayModeBar: false });
+
+  // Quadrant 2: FW x vTRM-FW
+  Plotly.newPlot('plot-clin-vtrm-quad', [
+    {
+      x: grpOrder.map(g => cv[g].fw_pct_med), y: grpOrder.map(g => cv[g].vtrm_pct_med),
+      mode: 'markers+text', text: grpOrder.map(g => g.replace('_',' ')),
+      textposition: 'top center', textfont: { size: 11 },
+      marker: { size: grpOrder.map(g => Math.max(10, Math.min(20, Math.sqrt(cv[g].n) * 0.8))), color: grpOrder.map(g => grpColors[g]), opacity: 0.78, line: { color: '#fff', width: 1.5 } },
+      hovertemplate: '<b>%{text}</b><br>FW med: p%{x}<br>vTRM-FW med: p%{y}<extra></extra>'
+    },
+    {
+      x: [a.fw_pct], y: [a.vtrm_pct], mode: 'markers',
+      marker: { size: 22, color: 'transparent', line: { color: '#1c1917', width: 3 }, symbol: 'circle-open' },
+      hoverinfo: 'skip'
+    }
+  ], {
+    margin: { t: 14, r: 16, b: 44, l: 54 }, paper_bgcolor: 'transparent', plot_bgcolor: '#fff',
+    xaxis: { title: 'Free Water Burden Percentile (↑ worse)', range: [0, 100], gridcolor: '#eeeae2' },
+    yaxis: { title: 'vTRM-FW Spatial Atypicality Percentile (↑ rarer)', range: [0, 100], gridcolor: '#eeeae2' },
+    showlegend: false,
+    shapes: [
+      { type: 'rect', x0: 75, x1: 100, y0: 75, y1: 100, fillcolor: 'rgba(190,18,60,0.09)', line: { width: 0 } },
+      { type: 'rect', x0: 0, x1: 75, y0: 75, y1: 100, fillcolor: 'rgba(109,40,217,0.07)', line: { width: 0 } },
+      { type: 'line', x0: 75, x1: 75, y0: 0, y1: 100, line: { color: '#78716c', dash: 'dash' } },
+      { type: 'line', x0: 0, x1: 100, y0: 75, y1: 75, line: { color: '#78716c', dash: 'dash' } }
+    ],
+    annotations: [
+      { x: 18, y: 8, text: 'LL Typical / Low FW', showarrow: false, font: { size: 11, color: '#047857' } },
+      { x: 18, y: 94, text: 'LH Atypical / Low FW', showarrow: false, font: { size: 11, color: '#6d28d9' } },
+      { x: 87, y: 8, text: 'HL High FW / Typical', showarrow: false, font: { size: 11, color: '#b45309' } },
+      { x: 87, y: 94, text: 'HH High FW / Atypical', showarrow: false, font: { size: 11, color: '#be123c' } }
+    ]
+  }, { responsive: true, displayModeBar: false });
+
+  // Top 10 Deviated JHU-48 Tracts
+  document.getElementById('arch-tracts-title').textContent = `Top 10 Most Deviated JHU-48 Tracts — ${a.title.replace(' (Archetype)','')}`;
+  const tr = a.top_tracts;
+  Plotly.newPlot('plot-arch-tracts', [
+    { y: tr.map(t => t.name), x: tr.map(t => t.fw_pct), name: 'FW Centile (↑ worse)', type: 'bar', orientation: 'h', marker: { color: '#6d28d9' } },
+    { y: tr.map(t => t.name), x: tr.map(t => t.fat_pct), name: 'FA_t Centile (↓ worse)', type: 'bar', orientation: 'h', marker: { color: '#0f766e' } }
+  ], {
+    barmode: 'group', margin: { t: 8, r: 16, b: 40, l: 225 },
+    paper_bgcolor: 'transparent', plot_bgcolor: '#fff',
+    xaxis: { title: 'Normative Percentile (50 = CN median)', range: [0, 100], gridcolor: '#eeeae2' },
+    yaxis: { autorange: 'reversed', tickfont: { size: 10.5 } },
+    shapes: [
+      { type: 'line', x0: 50, x1: 50, y0: -0.5, y1: tr.length - 0.5, line: { color: '#78716c', dash: 'dot', width: 1.2 } }
+    ],
+    legend: { orientation: 'h', y: 1.11, x: 0 }
+  }, { responsive: true, displayModeBar: false });
+
+  // Printable 1-Page Clinical Summary Card
+  const st = getStageInfo(a.fw_pct, a.fat_pct);
+  document.getElementById('arch-report-card').innerHTML = `
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Clinical Research Summary Report</h2>
+        <p class="card-sub">Archetype: <strong>${a.title}</strong> (${a.age}${a.sex}, Group Centroid N = ${a.n_group})</p>
+      </div>
+      <span class="badge ${st.cls}">${st.label}</span>
+    </div>
+    <div class="grid-3" style="gap:10px;margin-bottom:12px;">
+      <div style="background:var(--surface-alt);padding:10px;border-radius:8px;">
+        <div style="font-size:10.5px;color:var(--muted);font-weight:700;">GLOBAL WM FW</div>
+        <div style="font-size:21px;font-weight:800;color:var(--fw);">p${a.fw_pct}</div>
+        <div class="mono" style="font-size:11px;color:var(--muted);">${a.wm_fw.toFixed(4)} (75ms)</div>
+      </div>
+      <div style="background:var(--surface-alt);padding:10px;border-radius:8px;">
+        <div style="font-size:10.5px;color:var(--muted);font-weight:700;">TISSUE FA<sub>t</sub></div>
+        <div style="font-size:21px;font-weight:800;color:var(--fat);">p${a.fat_pct}</div>
+        <div class="mono" style="font-size:11px;color:var(--muted);">${a.wm_fat.toFixed(4)} (75ms)</div>
+      </div>
+      <div style="background:var(--surface-alt);padding:10px;border-radius:8px;">
+        <div style="font-size:10.5px;color:var(--muted);font-weight:700;">vTRM-FW ATYPICALITY</div>
+        <div style="font-size:21px;font-weight:800;color:#b45309;">p${a.vtrm_pct}</div>
+        <div class="mono" style="font-size:11px;color:var(--muted);">${a.vtrm_pct >= 75 ? 'Atypical' : 'Typical'} topo</div>
+      </div>
+    </div>
+    <div class="readout-box">
+      <div class="readout-row"><span class="readout-k">Periventricular (0&ndash;10 mm) vs. Distal (&gt;10 mm) FW</span><span class="readout-v mono">p${a.pv_fw_pct} vs. p${a.distal_fw_pct}</span></div>
+      <div class="readout-row"><span class="readout-k">Arterial Territories (ACA / MCA / PCA) FW</span><span class="readout-v mono">p${a.aca_fw_pct} / p${a.mca_fw_pct} / p${a.pca_fw_pct}</span></div>
+      <div class="readout-row"><span class="readout-k">Most Affected Tract</span><span class="readout-v">${tr[0]?.name || '—'} (FW p${tr[0]?.fw_pct}, FA<sub>t</sub> p${tr[0]?.fat_pct})</span></div>
+    </div>
+    <p style="font-size:12.5px;margin:8px 0 6px;"><strong>Profile Interpretation:</strong> ${a.note}</p>
+    <p style="font-size:11.5px;color:var(--muted);margin:0;"><em>Single-Shell Ready:</em> Identical centile reports can be produced from standard single-shell clinical DWI (b = 700&ndash;1200) via our Wave-4 DL-FWE 3D U-Net without multi-shell acquisition.</p>
+  `;
+}
+
+function renderClinicalValidationPlots() {
+  const cv = DATA.clinical_validation;
+  const grps = ['CN', 'MCI', 'AD', 'PD', 'Epilepsy', 'Tumor', 'SHIVA_Control', 'SHIVA_cSVD'].filter(k => cv[k]);
+  const labels = grps.map(g => `${g.replace('_',' ')} (n=${cv[g].n})`);
+
+  Plotly.newPlot('plot-clin-bars', [
+    { x: labels, y: grps.map(g => cv[g].stage_quad_pct.Q1_Normal || 0), name: 'Q1 Normal', type: 'bar', marker: { color: '#10b981' } },
+    { x: labels, y: grps.map(g => cv[g].stage_quad_pct.Q2_Early_Extracellular || 0), name: 'Q2 Early FW', type: 'bar', marker: { color: '#f59e0b' } },
+    { x: labels, y: grps.map(g => cv[g].stage_quad_pct.Q4_Chronic_Structural || 0), name: 'Q4 Axonal Only', type: 'bar', marker: { color: '#6366f1' } },
+    { x: labels, y: grps.map(g => cv[g].stage_quad_pct.Q3_Late_Axonal_Degeneration || 0), name: 'Q3 Late Axonal', type: 'bar', marker: { color: '#e11d48' } }
+  ], {
+    barmode: 'stack', margin: { t: 10, r: 16, b: 82, l: 48 },
+    paper_bgcolor: 'transparent', plot_bgcolor: '#fff',
+    yaxis: { title: 'Percentage of Scans (%)', range: [0, 100], gridcolor: '#eeeae2' },
+    xaxis: { tickangle: -24, tickfont: { size: 11 } },
+    legend: { orientation: 'h', y: 1.13, x: 0 }
+  }, { responsive: true, displayModeBar: false });
+
+  // Biomarker Partial Correlation Forest Plot
+  const keep = ['wmh_ml', 'pvs_ml', 'cdr_sb', 'mmse', 'moca', 'pacc_trailsb', 'exec_z', 'vsp_z', 'lang_z', 'mem_z', 'adas13', 'tau_meta_suvr', 'amyloid_centiloid', 'apoe_e4', 'plasma_ptau181', 'plasma_nfl'];
+  const bios = keep.map(v => DATA.biomarker_correlations.find(b => b.var === v)).filter(Boolean);
+  Plotly.newPlot('plot-bio-forest', [
+    { y: bios.map(b => `${b.label} (n=${b.n})`), x: bios.map(b => b.fat_pct.r), name: 'Tissue FA_t centile', type: 'bar', orientation: 'h', marker: { color: '#0f766e' } },
+    { y: bios.map(b => `${b.label} (n=${b.n})`), x: bios.map(b => b.fw_pct.r), name: 'Free Water (FW) centile', type: 'bar', orientation: 'h', marker: { color: '#6d28d9' } },
+    { y: bios.map(b => `${b.label} (n=${b.n})`), x: bios.map(b => b.vtrm_pct_adj_fw.r), name: 'vTRM-FW | FW', type: 'bar', orientation: 'h', marker: { color: '#d97706' } }
+  ], {
+    barmode: 'group', margin: { t: 8, r: 16, b: 42, l: 215 },
+    paper_bgcolor: 'transparent', plot_bgcolor: '#fff',
+    xaxis: { title: 'Partial Correlation r (age + sex + cohort adjusted)', zeroline: true, zerolinecolor: '#1c1917', gridcolor: '#eeeae2', range: [-0.42, 0.36] },
+    yaxis: { autorange: 'reversed', tickfont: { size: 10.5 } },
+    legend: { orientation: 'h', y: 1.12, x: 0 }
+  }, { responsive: true, displayModeBar: false });
+
+  // Clinical validation table
+  const trs = grps.map(g => {
+    const c = cv[g];
+    return `<tr>
+      <td><strong>${g.replace('_',' ')}</strong></td>
+      <td class="num">${c.n}</td>
+      <td class="num">${c.age_mean != null ? c.age_mean.toFixed(1) : '&mdash;'}</td>
+      <td class="num" style="color:var(--fw);font-weight:700;">p${c.fw_pct_med}</td>
+      <td class="num">${c.fw_gt75_pct}%</td>
+      <td class="num" style="color:var(--fat);font-weight:700;">p${c.fat_pct_med}</td>
+      <td class="num">${c.fat_lt25_pct}%</td>
+      <td class="num">p${c.vtrm_pct_med}</td>
+      <td class="num">${c.vtrm_gt75_pct}%</td>
+      <td class="num" style="color:var(--crimson);font-weight:700;">${c.stage_quad_pct.Q3_Late_Axonal_Degeneration || 0}%</td>
+      <td class="num">${fmtP(c.fat_p_vs_cn)}</td>
+    </tr>`;
+  }).join('');
+  document.getElementById('clin-val-table').innerHTML = `
+    <table>
+      <thead><tr><th>Clinical Cohort</th><th class="num">N</th><th class="num">Mean Age</th><th class="num">FW Med</th><th class="num">FW &ge;75%</th><th class="num">FA<sub>t</sub> Med</th><th class="num">FA<sub>t</sub> &le;25%</th><th class="num">vTRM Med</th><th class="num">vTRM &ge;75%</th><th class="num">Q3 Late %</th><th class="num">FA<sub>t</sub> p vs CN</th></tr></thead>
+      <tbody>${trs}</tbody>
+    </table>
+  `;
+}
+
+init();
+</script>
+</body>
+</html>
