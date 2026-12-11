@@ -68,9 +68,8 @@ nav.tabs button.active { background: var(--fw-light); color: var(--fw-dark); bor
 
 /* Main Container */
 main { max-width: 1440px; margin: 0 auto; padding: 20px 22px 60px; }
-section.view { display: none; animation: fadeIn 0.2s ease; }
+section.view { display: none; }
 section.view.active { display: block; }
-@keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 
 /* Cards & Grids */
 .card {
@@ -737,8 +736,8 @@ let VIEWER = null;
 const VOL_CACHE = {}; // decompressed Uint8Arrays
 const BV = {
   metric: 'fw', mode: 'single', mapA: 'CN_70_79', mapB: 'CN_lt25',
-  cmap: 'inferno', opacity: 0.82, crosshair: true,
-  x: 45, y: 55, z: 45
+  cmap: 'inferno', opacity: 0.85, crosshair: true,
+  x: 33, y: 55, z: 45
 };
 let ACTIVE_ARCH = null;
 let BATCH_SCORED_CSV = '';
@@ -999,7 +998,8 @@ function initBrainViewer() {
   let html = '<div class="map-sec">CN Lifespan Age Bands</div>';
   cnKeys.forEach(k => {
     const m = VIEWER.maps[k];
-    html += `<button class="map-item ${k === BV.mapA ? 'active' : ''}" data-key="${k}"><span>${m.label.replace(/ \(N=.*\)/,'')}</span><span class="mono" style="font-size:11px;color:var(--muted);">n=${m.n}</span></button>`;
+    const cleanLbl = m.label.replace(/ \(N=.*\)/,'').replace(/ yr yr/g, ' yr');
+    html += `<button class="map-item ${k === BV.mapA ? 'active' : ''}" data-key="${k}"><span>${cleanLbl}</span><span class="mono" style="font-size:11px;color:var(--muted);">n=${m.n}</span></button>`;
   });
   html += '<div class="map-sec">Clinical Group Atlases</div>';
   dxKeys.forEach(k => {
@@ -1038,7 +1038,7 @@ function initBrainViewer() {
   document.getElementById('bv-cmap').addEventListener('change', e => { BV.cmap = e.target.value; drawBrainSlices(); });
   document.getElementById('bv-opacity').addEventListener('input', e => { BV.opacity = parseFloat(e.target.value); drawBrainSlices(); });
   document.getElementById('bv-crosshair').addEventListener('change', e => { BV.crosshair = e.target.checked; drawBrainSlices(); });
-  document.getElementById('bv-reset').addEventListener('click', () => { BV.x = 45; BV.y = 55; BV.z = 45; syncSliders(); drawBrainSlices(); });
+  document.getElementById('bv-reset').addEventListener('click', () => { BV.x = 33; BV.y = 55; BV.z = 45; syncSliders(); drawBrainSlices(); });
 
   ['x','y','z'].forEach(ax => {
     document.getElementById('sl-' + ax).addEventListener('input', e => { BV[ax] = parseInt(e.target.value); drawBrainSlices(); });
