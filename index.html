@@ -360,9 +360,9 @@ tr:hover td { background: #faf8f4; }
       <div class="ctrl-group">
         <label>Colormap:</label>
         <select id="bv-cmap">
+          <option value="hot" selected>Hot</option>
           <option value="inferno">Inferno</option>
           <option value="viridis">Viridis</option>
-          <option value="hot">Hot</option>
         </select>
       </div>
       <div class="ctrl-group">
@@ -736,7 +736,7 @@ let VIEWER = null;
 const VOL_CACHE = {}; // decompressed Uint8Arrays
 const BV = {
   metric: 'fw', mode: 'single', mapA: 'CN_70_79', mapB: 'CN_lt25',
-  cmap: 'inferno', opacity: 0.85, crosshair: true,
+  cmap: 'hot', opacity: 0.85, crosshair: true,
   x: 33, y: 55, z: 45
 };
 let ACTIVE_ARCH = null;
