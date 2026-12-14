@@ -261,7 +261,7 @@ tr:hover td { background: #faf8f4; }
           <span class="hero-tag">GIN / IMN &middot; Univ. Bordeaux &amp; CHU Bordeaux</span>
           <span class="hero-tag">Direct Multi-Shell Hoy Ground Truth</span>
           <span class="hero-tag">TE-Harmonized (Ref 75 ms)</span>
-          <span class="hero-tag">54 Anatomical Targets (Global / Depth / Lobar / Arterial / 41 JHU Tracts)</span>
+          <span class="hero-tag">52 Anatomical Targets (Global / Lobar / Arterial / 41 JHU Tracts)</span>
           <span class="hero-tag">100% Zero-Leakage Aggregate Payload</span>
         </div>
       </div>
@@ -360,6 +360,17 @@ tr:hover td { background: #faf8f4; }
         <select id="bv-mapb"></select>
       </div>
       <div class="ctrl-group">
+        <label>All-CSF Margin:</label>
+        <div class="seg-group" id="bv-csf-seg">
+          <button data-val="0">Off</button>
+          <button class="active" data-val="1">1 mm</button>
+          <button data-val="2">2 mm</button>
+          <button data-val="3">3 mm</button>
+          <button data-val="4">4 mm</button>
+          <button data-val="5">5 mm</button>
+        </div>
+      </div>
+      <div class="ctrl-group">
         <label>Colormap:</label>
         <select id="bv-cmap">
           <option value="hot" selected>Hot</option>
@@ -416,14 +427,26 @@ tr:hover td { background: #faf8f4; }
       <div class="card" style="padding:14px;">
         <h3 class="card-title" style="margin-bottom:8px;">Crosshair Anatomical Readout</h3>
         <div class="readout-box" id="bv-readout"></div>
+        <h3 class="card-title" style="margin:12px 0 6px;font-size:13.5px;">All-CSF Distance Filter (1&ndash;5 mm)</h3>
+        <div style="background:var(--surface-alt);border:1px solid var(--border);border-radius:8px;padding:9px 10px;font-size:12px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+            <span style="font-weight:600;color:var(--ink);">Min Dist. from All CSF</span>
+            <span class="mono" id="lbl-csf-margin" style="font-weight:700;color:var(--fw);">&ge; 1 mm</span>
+          </div>
+          <input type="range" id="sl-csf-margin" min="0" max="5" step="1" value="1" style="width:100%;" />
+          <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:2px;">
+            <span>Off</span><span>1mm</span><span>2mm</span><span>3mm</span><span>4mm</span><span>5mm</span>
+          </div>
+          <div id="bv-csf-stats" style="margin-top:6px;padding-top:6px;border-top:1px dashed #e2dbd0;font-size:11px;color:var(--muted);line-height:1.4;"></div>
+        </div>
         <h3 class="card-title" style="margin:12px 0 6px;font-size:13.5px;">Slice Navigation</h3>
         <div style="display:flex;flex-direction:column;gap:8px;font-size:12px;">
           <div>Axial Z: <input type="range" id="sl-z" min="5" max="85" value="45" style="width:100%;" /></div>
           <div>Coronal Y: <input type="range" id="sl-y" min="10" max="98" value="55" style="width:100%;" /></div>
           <div>Sagittal X: <input type="range" id="sl-x" min="10" max="80" value="45" style="width:100%;" /></div>
         </div>
-        <div style="margin-top:14px;font-size:11.5px;color:var(--muted);line-height:1.45;">
-          <strong>Tip:</strong> Switch to <em>Compare / Diff (A &minus; B)</em> and select e.g. <code>CN 80+ yr</code> minus <code>CN &lt;25 yr</code> (or <code>SHIVA cSVD</code> minus <code>SHIVA Controls</code>) to inspect periventricular vs. deep-WM divergence directly in MNI152 2 mm space.
+        <div style="margin-top:12px;font-size:11.5px;color:var(--muted);line-height:1.45;">
+          <strong>All-CSF Margin:</strong> Filters white-matter voxels by Euclidean distance (1&ndash;5 mm) from <em>all</em> CSF compartments (ventricles, sulcal/subarachnoid spaces, fissures, and cisterns) to inspect partial-volume sensitivity directly in MNI152 2 mm space.
         </div>
       </div>
     </div>
@@ -443,7 +466,7 @@ tr:hover td { background: #faf8f4; }
       <div class="ctrl-group">
         <label>Category:</label>
         <select id="ch-cat">
-          <option value="core">Global &amp; Depth</option>
+          <option value="core">Global White Matter</option>
           <option value="lobe">Lobar Compartments (6)</option>
           <option value="arterial">Arterial Territories (4)</option>
           <option value="jhu">JHU-ICBM White-Matter Tracts (41)</option>
@@ -497,7 +520,7 @@ tr:hover td { background: #faf8f4; }
         <div class="card-header">
           <div>
             <h2 class="card-title">Regional Rate-of-Change &amp; Aging Milestones (dQ<sub>50</sub> / d log age)</h2>
-            <p class="card-sub">Cross-sectional slope profiles across Periventricular, Distal, Lobar, and Arterial compartments.</p>
+            <p class="card-sub">Cross-sectional slope profiles across Lobar and Arterial compartments.</p>
           </div>
           <div class="seg-group" id="ms-metric-seg">
             <button class="active" data-val="fw">FW Slope</button>
@@ -555,8 +578,6 @@ tr:hover td { background: #faf8f4; }
               <label style="display:block;font-size:12px;font-weight:600;margin-bottom:4px;">Anatomical Region</label>
               <select id="in-reg" style="width:100%;">
                 <option value="mni_wm">Global White Matter</option>
-                <option value="pv">Periventricular WM (0-10 mm)</option>
-                <option value="distal">Ventricle-Distal WM (&gt;10 mm)</option>
                 <option value="lobe_frontal">Frontal Lobe WM</option>
                 <option value="lobe_parietal">Parietal Lobe WM</option>
                 <option value="art_mca">MCA Territory WM</option>
@@ -738,9 +759,10 @@ let VIEWER = null;
 const VOL_CACHE = {}; // decompressed Uint8Arrays
 const BV = {
   metric: 'fw', mode: 'single', mapA: 'CN_70_79', mapB: 'CN_lt25',
-  cmap: 'hot', opacity: 0.85, crosshair: true,
+  cmap: 'hot', opacity: 0.85, crosshair: true, csfMargin: 1,
   x: 33, y: 55, z: 45
 };
+const CSF_MEAN_CACHE = {};
 let ACTIVE_ARCH = null;
 let BATCH_SCORED_CSV = '';
 
@@ -845,7 +867,7 @@ async function fetchJsonWithRetry(url, retries = 2) {
 
 async function init() {
   try {
-    const ver = 'v012';
+    const ver = 'v013';
     const [d1, d2] = await Promise.all([
       fetchJsonWithRetry(`./data/normative_app_data.json?v=${ver}`),
       fetchJsonWithRetry(`./data/brain_viewer_slices.json?v=${ver}`)
@@ -1002,7 +1024,7 @@ function initBrainViewer() {
   // Decompress static template + atlases once
   getVol('bg', VIEWER.bg_fa_u8_b64);
   getVol('wm', VIEWER.wm_mask_u8_b64);
-  getVol('depth', VIEWER.depth_u8_b64);
+  getVol('csf_dist', VIEWER.csf_dist_u8_b64);
   getVol('lobe', VIEWER.lobe_u8_b64);
   getVol('arterial', VIEWER.arterial_u8_b64);
   getVol('jhu48', VIEWER.jhu48_u8_b64);
@@ -1056,6 +1078,18 @@ function initBrainViewer() {
   document.getElementById('bv-opacity').addEventListener('input', e => { BV.opacity = parseFloat(e.target.value); drawBrainSlices(); });
   document.getElementById('bv-crosshair').addEventListener('change', e => { BV.crosshair = e.target.checked; drawBrainSlices(); });
   document.getElementById('bv-reset').addEventListener('click', () => { BV.x = 33; BV.y = 55; BV.z = 45; syncSliders(); drawBrainSlices(); });
+
+  const setCsfMargin = (mm) => {
+    BV.csfMargin = mm;
+    document.getElementById('sl-csf-margin').value = mm;
+    document.getElementById('lbl-csf-margin').innerHTML = mm === 0 ? 'Off (All WM)' : `&ge; ${mm} mm`;
+    document.querySelectorAll('#bv-csf-seg button').forEach(b => {
+      b.classList.toggle('active', parseInt(b.dataset.val, 10) === mm);
+    });
+    drawBrainSlices();
+  };
+  document.querySelectorAll('#bv-csf-seg button').forEach(b => b.addEventListener('click', () => setCsfMargin(parseInt(b.dataset.val, 10))));
+  document.getElementById('sl-csf-margin').addEventListener('input', e => setCsfMargin(parseInt(e.target.value, 10)));
 
   ['x','y','z'].forEach(ax => {
     document.getElementById('sl-' + ax).addEventListener('input', e => { BV[ax] = parseInt(e.target.value); drawBrainSlices(); });
@@ -1139,6 +1173,9 @@ function drawBrainSlices() {
   document.getElementById('cb-bar').style.background = `linear-gradient(90deg, ${stops.join(',')})`;
 
   const idx3 = (x, y, z) => x * SY * SZ + y * SZ + z;
+  const csfDist = VOL_CACHE.csf_dist;
+  const csfScale = VIEWER.csf_dist_scale || 0.1;
+  const minDistU8 = Math.round(BV.csfMargin / csfScale);
 
   function renderPlane(cid, w, h, coordFn, chX, chY) {
     const cv = document.getElementById(cid);
@@ -1158,7 +1195,7 @@ function drawBrainSlices() {
         let r = gr, g = gr, b = gr;
 
         const uA = volA[ii];
-        if (uA > 0) {
+        if (uA > 0 && csfDist[ii] >= minDistU8) {
           let t = null;
           if (isDiff) {
             const uB = volB[ii];
@@ -1202,17 +1239,44 @@ function drawBrainSlices() {
 
   // Live Anatomical Readout at crosshair
   const ci = idx3(BV.x, BV.y, BV.z);
-  const fwA = u8ToFloat(getVol(`${BV.mapA}_fw`, mA.fw_u8_b64)[ci], VIEWER.fw_range);
-  const fatA = u8ToFloat(getVol(`${BV.mapA}_fat`, mA.fat_u8_b64)[ci], VIEWER.fat_range);
+  const fwVolA = getVol(`${BV.mapA}_fw`, mA.fw_u8_b64);
+  const fatVolA = getVol(`${BV.mapA}_fat`, mA.fat_u8_b64);
+  const fwA = u8ToFloat(fwVolA[ci], VIEWER.fw_range);
+  const fatA = u8ToFloat(fatVolA[ci], VIEWER.fat_range);
   const meta = VIEWER.atlas_meta;
-  const dLab = meta.depth_names[String(VOL_CACHE.depth[ci])] || 'Non-WM / CSF';
+  const distMm = csfDist[ci] * csfScale;
+  const maskedOut = isFinite(fwA) && (csfDist[ci] < minDistU8);
   const lLab = meta.lobe_names[String(VOL_CACHE.lobe[ci])] || '—';
   const aLab = meta.arterial_names[String(VOL_CACHE.arterial[ci])] || '—';
   const jLab = meta.jhu48_names[String(VOL_CACHE.jhu48[ci])] || 'Outside JHU-48 Core';
 
+  // Live summary of retained WM voxels + mean FW / FA_t at current All-CSF margin
+  const cacheKey = `${BV.mapA}_${BV.csfMargin}`;
+  if (!CSF_MEAN_CACHE[cacheKey]) {
+    let n = 0, sFw = 0, sFat = 0;
+    const len = fwVolA.length;
+    const fwMin = VIEWER.fw_range[0], fwSpan = (VIEWER.fw_range[1] - VIEWER.fw_range[0]) / 254.0;
+    const faMin = VIEWER.fat_range[0], faSpan = (VIEWER.fat_range[1] - VIEWER.fat_range[0]) / 254.0;
+    for (let i = 0; i < len; i++) {
+      const uf = fwVolA[i];
+      if (uf > 0 && csfDist[i] >= minDistU8) {
+        n++;
+        sFw += fwMin + (uf - 1) * fwSpan;
+        const ua = fatVolA[i];
+        if (ua > 0) sFat += faMin + (ua - 1) * faSpan;
+      }
+    }
+    CSF_MEAN_CACHE[cacheKey] = { n, fw: n ? sFw / n : NaN, fat: n ? sFat / n : NaN };
+  }
+  const st = CSF_MEAN_CACHE[cacheKey];
+  const pctRet = meta.wm_voxels ? ((100 * st.n) / meta.wm_voxels).toFixed(1) : '—';
+  document.getElementById('bv-csf-stats').innerHTML =
+    `Retained WM: <strong class="mono">${st.n.toLocaleString()}</strong> (${pctRet}%)<br>` +
+    `Masked Mean FW: <strong class="mono" style="color:var(--fw);">${isFinite(st.fw) ? st.fw.toFixed(4) : '—'}</strong> &middot; ` +
+    `FA<sub>t</sub>: <strong class="mono" style="color:var(--fat);">${isFinite(st.fat) ? st.fat.toFixed(4) : '—'}</strong>`;
+
   let diffHtml = '';
   if (isDiff) {
-    const mB = VIEWER.maps[BV.mapB];
     const vA = BV.metric === 'fw' ? fwA : fatA;
     const vB = u8ToFloat(volB[ci], range);
     const dv = (isFinite(vA) && isFinite(vB)) ? (vA - vB) : NaN;
@@ -1223,7 +1287,7 @@ function drawBrainSlices() {
     <div class="readout-row"><span class="readout-k">Atlas FW</span><span class="readout-v mono" style="color:var(--fw);">${isFinite(fwA) ? fwA.toFixed(4) : 'Outside WM'}</span></div>
     <div class="readout-row"><span class="readout-k">Atlas FA<sub>t</sub></span><span class="readout-v mono" style="color:var(--fat);">${isFinite(fatA) ? fatA.toFixed(4) : 'Outside WM'}</span></div>
     ${diffHtml}
-    <div class="readout-row"><span class="readout-k">Depth Zone</span><span class="readout-v">${dLab.replace(/_/g,' ')}</span></div>
+    <div class="readout-row"><span class="readout-k">Dist. to All CSF</span><span class="readout-v mono" style="color:${maskedOut ? '#b45309' : 'var(--ink)'};">${distMm.toFixed(1)} mm${maskedOut ? ' (excluded)' : ''}</span></div>
     <div class="readout-row"><span class="readout-k">Lobe</span><span class="readout-v">${lLab}</span></div>
     <div class="readout-row"><span class="readout-k">Arterial Terr.</span><span class="readout-v">${aLab}</span></div>
     <div class="readout-row"><span class="readout-k">JHU-48 Tract</span><span class="readout-v" style="font-size:11px;">${jLab}</span></div>
@@ -1233,7 +1297,7 @@ function drawBrainSlices() {
 // ==================== VIEW 3: NORMATIVE CHARTS ====================
 let CH_MODE = 'dual', MS_METRIC = 'fw';
 const CAT_REGIONS = {
-  core: ['mni_wm', 'pv', 'distal'],
+  core: ['mni_wm'],
   lobe: ['lobe_frontal', 'lobe_parietal', 'lobe_occipital', 'lobe_temporal', 'lobe_insula', 'lobe_cerebellum'],
   arterial: ['art_aca', 'art_mca', 'art_pca', 'art_vb'],
   jhu: []
@@ -1341,8 +1405,8 @@ function renderNormativeCharts() {
 }
 
 function renderMilestonesChart() {
-  const keys = ['pv', 'distal', 'lobe_frontal', 'lobe_parietal', 'lobe_occipital', 'art_aca', 'art_mca', 'art_pca'];
-  const colors = ['#6d28d9', '#a855f7', '#dc2626', '#ea580c', '#0284c7', '#0f766e', '#16a34a', '#ca8a04'];
+  const keys = ['lobe_frontal', 'lobe_parietal', 'lobe_occipital', 'lobe_temporal', 'art_aca', 'art_mca', 'art_pca'];
+  const colors = ['#dc2626', '#ea580c', '#0284c7', '#7c3aed', '#0f766e', '#16a34a', '#ca8a04'];
   const traces = keys.map((k, idx) => {
     const m = DATA.models[MS_METRIC][k];
     const y = m.milestones.slope_dlog_age.map(v => MS_METRIC === 'fat' ? -v : v);
@@ -1802,7 +1866,6 @@ function renderArchetypePanels() {
       </div>
     </div>
     <div class="readout-box">
-      <div class="readout-row"><span class="readout-k">Periventricular (0&ndash;10 mm) vs. Distal (&gt;10 mm) FW</span><span class="readout-v mono">p${a.pv_fw_pct} vs. p${a.distal_fw_pct}</span></div>
       <div class="readout-row"><span class="readout-k">Arterial Territories (ACA / MCA / PCA) FW</span><span class="readout-v mono">p${a.aca_fw_pct} / p${a.mca_fw_pct} / p${a.pca_fw_pct}</span></div>
       <div class="readout-row"><span class="readout-k">Most Affected Tract</span><span class="readout-v">${tr[0]?.name || '—'} (FW p${tr[0]?.fw_pct}, FA<sub>t</sub> p${tr[0]?.fat_pct})</span></div>
     </div>
