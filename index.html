@@ -380,7 +380,7 @@ tr:hover td { background: #faf8f4; }
       </div>
       <div class="ctrl-group">
         <label>Opacity:</label>
-        <input type="range" id="bv-opacity" min="0.15" max="1" step="0.05" value="0.82" style="width:90px;" />
+        <input type="range" id="bv-opacity" min="0.15" max="1" step="0.05" value="0.85" style="width:90px;" />
       </div>
       <div class="ctrl-group">
         <label><input type="checkbox" id="bv-crosshair" checked /> Crosshairs</label>
@@ -430,7 +430,7 @@ tr:hover td { background: #faf8f4; }
         <h3 class="card-title" style="margin:12px 0 6px;font-size:13.5px;">All-CSF Distance Filter (1&ndash;5 mm)</h3>
         <div style="background:var(--surface-alt);border:1px solid var(--border);border-radius:8px;padding:9px 10px;font-size:12px;">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
-            <span style="font-weight:600;color:var(--ink);">Min Dist. from All CSF</span>
+            <span style="font-weight:600;color:var(--text);">Min Dist. from All CSF</span>
             <span class="mono" id="lbl-csf-margin" style="font-weight:700;color:var(--fw);">&ge; 1 mm</span>
           </div>
           <input type="range" id="sl-csf-margin" min="0" max="5" step="1" value="1" style="width:100%;" />
@@ -760,7 +760,7 @@ const VOL_CACHE = {}; // decompressed Uint8Arrays
 const BV = {
   metric: 'fw', mode: 'single', mapA: 'CN_70_79', mapB: 'CN_lt25',
   cmap: 'hot', opacity: 0.85, crosshair: true, csfMargin: 1,
-  x: 33, y: 55, z: 45
+  x: 31, y: 56, z: 43
 };
 const CSF_MEAN_CACHE = {};
 let ACTIVE_ARCH = null;
@@ -1049,7 +1049,7 @@ function initBrainViewer() {
 
   [...cnKeys, ...dxKeys].forEach(k => {
     const opt = document.createElement('option');
-    opt.value = k; opt.textContent = VIEWER.maps[k].label;
+    opt.value = k; opt.textContent = VIEWER.maps[k].label.replace(/ yr yr/g, ' yr');
     if (k === BV.mapB) opt.selected = true;
     mapBEl.appendChild(opt);
   });
@@ -1077,7 +1077,7 @@ function initBrainViewer() {
   document.getElementById('bv-cmap').addEventListener('change', e => { BV.cmap = e.target.value; drawBrainSlices(); });
   document.getElementById('bv-opacity').addEventListener('input', e => { BV.opacity = parseFloat(e.target.value); drawBrainSlices(); });
   document.getElementById('bv-crosshair').addEventListener('change', e => { BV.crosshair = e.target.checked; drawBrainSlices(); });
-  document.getElementById('bv-reset').addEventListener('click', () => { BV.x = 33; BV.y = 55; BV.z = 45; syncSliders(); drawBrainSlices(); });
+  document.getElementById('bv-reset').addEventListener('click', () => { BV.x = 31; BV.y = 56; BV.z = 43; syncSliders(); drawBrainSlices(); });
 
   const setCsfMargin = (mm) => {
     BV.csfMargin = mm;
@@ -1151,9 +1151,11 @@ function drawBrainSlices() {
   const diffLim = BV.metric === 'fw' ? 0.08 : 0.12;
   const cmapUsed = isDiff ? 'div' : BV.cmap;
 
+  const lblA = mA.label.replace(/ yr yr/g, ' yr');
+  const lblB = VIEWER.maps[BV.mapB].label.replace(/ yr yr/g, ' yr');
   document.getElementById('bv-active-title').textContent = isDiff
-    ? `${mA.label}  MINUS  ${VIEWER.maps[BV.mapB].label} (${BV.metric === 'fw' ? 'ΔFW' : 'ΔFA_t'})`
-    : `${mA.label} — ${BV.metric === 'fw' ? 'Free Water (FW)' : 'Tissue FA_t'}`;
+    ? `${lblA}  MINUS  ${lblB} (${BV.metric === 'fw' ? 'ΔFW' : 'ΔFA_t'})`
+    : `${lblA} — ${BV.metric === 'fw' ? 'Free Water (FW)' : 'Tissue FA_t'}`;
   const mniX = (VIEWER.origin_vox[0] - BV.x) * 2;
   const mniY = (BV.y - VIEWER.origin_vox[1]) * 2;
   const mniZ = (BV.z - VIEWER.origin_vox[2]) * 2;
@@ -1245,49 +1247,66 @@ function drawBrainSlices() {
   const fatA = u8ToFloat(fatVolA[ci], VIEWER.fat_range);
   const meta = VIEWER.atlas_meta;
   const distMm = csfDist[ci] * csfScale;
-  const maskedOut = isFinite(fwA) && (csfDist[ci] < minDistU8);
+  const maskedOut = (isFinite(fwA) || isFinite(fatA)) && (csfDist[ci] < minDistU8);
   const lLab = meta.lobe_names[String(VOL_CACHE.lobe[ci])] || '—';
   const aLab = meta.arterial_names[String(VOL_CACHE.arterial[ci])] || '—';
   const jLab = meta.jhu48_names[String(VOL_CACHE.jhu48[ci])] || 'Outside JHU-48 Core';
 
-  // Live summary of retained WM voxels + mean FW / FA_t at current All-CSF margin
-  const cacheKey = `${BV.mapA}_${BV.csfMargin}`;
+  // Live summary of retained WM voxels + mean FW / FA_t (or Diff Δ(A−B)) at current All-CSF margin
+  const cacheKey = isDiff ? `DIFF_${BV.mapA}_${BV.mapB}_${BV.csfMargin}` : `${BV.mapA}_${BV.csfMargin}`;
   if (!CSF_MEAN_CACHE[cacheKey]) {
-    let n = 0, sFw = 0, sFat = 0;
+    let n = 0, nFat = 0, sFw = 0, sFat = 0;
     const len = fwVolA.length;
     const fwMin = VIEWER.fw_range[0], fwSpan = (VIEWER.fw_range[1] - VIEWER.fw_range[0]) / 254.0;
     const faMin = VIEWER.fat_range[0], faSpan = (VIEWER.fat_range[1] - VIEWER.fat_range[0]) / 254.0;
-    for (let i = 0; i < len; i++) {
-      const uf = fwVolA[i];
-      if (uf > 0 && csfDist[i] >= minDistU8) {
-        n++;
-        sFw += fwMin + (uf - 1) * fwSpan;
-        const ua = fatVolA[i];
-        if (ua > 0) sFat += faMin + (ua - 1) * faSpan;
+    if (isDiff) {
+      const mB = VIEWER.maps[BV.mapB];
+      const fwVolB = getVol(`${BV.mapB}_fw`, mB.fw_u8_b64);
+      const fatVolB = getVol(`${BV.mapB}_fat`, mB.fat_u8_b64);
+      for (let i = 0; i < len; i++) {
+        const ufA = fwVolA[i], ufB = fwVolB[i];
+        if (ufA > 0 && ufB > 0 && csfDist[i] >= minDistU8) {
+          n++;
+          sFw += (ufA - ufB) * fwSpan;
+          const uaA = fatVolA[i], uaB = fatVolB[i];
+          if (uaA > 0 && uaB > 0) { nFat++; sFat += (uaA - uaB) * faSpan; }
+        }
+      }
+    } else {
+      for (let i = 0; i < len; i++) {
+        const uf = fwVolA[i];
+        if (uf > 0 && csfDist[i] >= minDistU8) {
+          n++;
+          sFw += fwMin + (uf - 1) * fwSpan;
+          const ua = fatVolA[i];
+          if (ua > 0) { nFat++; sFat += faMin + (ua - 1) * faSpan; }
+        }
       }
     }
-    CSF_MEAN_CACHE[cacheKey] = { n, fw: n ? sFw / n : NaN, fat: n ? sFat / n : NaN };
+    CSF_MEAN_CACHE[cacheKey] = { n, fw: n ? sFw / n : NaN, fat: nFat ? sFat / nFat : NaN };
   }
   const st = CSF_MEAN_CACHE[cacheKey];
   const pctRet = meta.wm_voxels ? ((100 * st.n) / meta.wm_voxels).toFixed(1) : '—';
+  const fmtSigned = v => isFinite(v) ? (isDiff && v >= 0 ? '+' : '') + v.toFixed(4) : '—';
   document.getElementById('bv-csf-stats').innerHTML =
     `Retained WM: <strong class="mono">${st.n.toLocaleString()}</strong> (${pctRet}%)<br>` +
-    `Masked Mean FW: <strong class="mono" style="color:var(--fw);">${isFinite(st.fw) ? st.fw.toFixed(4) : '—'}</strong> &middot; ` +
-    `FA<sub>t</sub>: <strong class="mono" style="color:var(--fat);">${isFinite(st.fat) ? st.fat.toFixed(4) : '—'}</strong>`;
+    `${isDiff ? 'Masked Mean ΔFW' : 'Masked Mean FW'}: <strong class="mono" style="color:var(--fw);">${fmtSigned(st.fw)}</strong> &middot; ` +
+    `${isDiff ? 'ΔFA<sub>t</sub>' : 'FA<sub>t</sub>'}: <strong class="mono" style="color:var(--fat);">${fmtSigned(st.fat)}</strong>`;
 
   let diffHtml = '';
   if (isDiff) {
     const vA = BV.metric === 'fw' ? fwA : fatA;
     const vB = u8ToFloat(volB[ci], range);
     const dv = (isFinite(vA) && isFinite(vB)) ? (vA - vB) : NaN;
-    diffHtml = `<div class="readout-row"><span class="readout-k">Diff (A &minus; B)</span><span class="readout-v mono" style="color:${dv >= 0 ? '#be123c' : '#1d4ed8'};">${isFinite(dv) ? (dv >= 0 ? '+' : '') + dv.toFixed(4) : '—'}</span></div>`;
+    const dvStr = maskedOut ? 'Excluded by CSF margin' : (isFinite(dv) ? (dv >= 0 ? '+' : '') + dv.toFixed(4) : '—');
+    diffHtml = `<div class="readout-row"><span class="readout-k">Diff (A &minus; B)</span><span class="readout-v mono" style="color:${maskedOut ? '#b45309' : (dv >= 0 ? '#be123c' : '#1d4ed8')};">${dvStr}</span></div>`;
   }
 
   document.getElementById('bv-readout').innerHTML = `
     <div class="readout-row"><span class="readout-k">Atlas FW</span><span class="readout-v mono" style="color:var(--fw);">${isFinite(fwA) ? fwA.toFixed(4) : 'Outside WM'}</span></div>
     <div class="readout-row"><span class="readout-k">Atlas FA<sub>t</sub></span><span class="readout-v mono" style="color:var(--fat);">${isFinite(fatA) ? fatA.toFixed(4) : 'Outside WM'}</span></div>
     ${diffHtml}
-    <div class="readout-row"><span class="readout-k">Dist. to All CSF</span><span class="readout-v mono" style="color:${maskedOut ? '#b45309' : 'var(--ink)'};">${distMm.toFixed(1)} mm${maskedOut ? ' (excluded)' : ''}</span></div>
+    <div class="readout-row"><span class="readout-k">Dist. to All CSF</span><span class="readout-v mono" style="color:${maskedOut ? '#b45309' : 'var(--text)'};">${distMm.toFixed(1)} mm${maskedOut ? ' (excluded)' : ''}</span></div>
     <div class="readout-row"><span class="readout-k">Lobe</span><span class="readout-v">${lLab}</span></div>
     <div class="readout-row"><span class="readout-k">Arterial Terr.</span><span class="readout-v">${aLab}</span></div>
     <div class="readout-row"><span class="readout-k">JHU-48 Tract</span><span class="readout-v" style="font-size:11px;">${jLab}</span></div>
