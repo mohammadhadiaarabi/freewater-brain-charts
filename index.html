@@ -3,12 +3,14 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>FreeWater Brain Charts — Lifespan Normative FW, FA_t & vTRM-FW (v0.1)</title>
+<title>FreeWater Brain Charts — Lifespan Normative FW, FA_t & vTRM-FW (v0.2)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
 <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/pako@2.1.0/dist/pako.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <style>
 :root {
   --bg: #f8f6f2;
@@ -221,6 +223,8 @@ tr:hover td { background: #faf8f4; }
   body { background: #fff; }
   .card { box-shadow: none; break-inside: avoid; }
 }
+.tr-cam-btn { background:#f5f5f4; color:#1c1917; border:1px solid #d6d3d1; border-radius:5px; padding:3px 7px; font-size:11px; font-weight:600; cursor:pointer; }
+.tr-cam-btn:hover { background:#e7e5e4; }
 </style>
 </head>
 <body>
@@ -235,7 +239,7 @@ tr:hover td { background: #faf8f4; }
     <div class="brand-mark">FW+</div>
     <div>
       <div class="brand-title">FreeWater Brain Charts</div>
-      <div class="brand-sub">Lifespan Normative FW &middot; FA<sub>t</sub> &middot; vTRM-FW (v0.2 (4,211 Scans · 72×100 Tractometry))</div>
+      <div class="brand-sub">Normative FW &middot; FA<sub>t</sub> &middot; v0.2 (N = 4,211)</div>
     </div>
   </div>
   <nav class="tabs" id="main-tabs">
@@ -243,8 +247,8 @@ tr:hover td { background: #faf8f4; }
     <button data-view="brain">3D Brain Viewer</button>
     <button data-view="tractometry">Tractometry (72&times;100)</button>
     <button data-view="charts">Normative Charts</button>
-    <button data-view="lookup">Patient Lookup &amp; Longitudinal</button>
-    <button data-view="clinical">Clinical Staging &amp; Biomarkers</button>
+    <button data-view="lookup">Patient Lookup</button>
+    <button data-view="clinical">Clinical &amp; Biomarkers</button>
   </nav>
   <span class="pill-badge">Research Preview &middot; Zero Subject Data</span>
 </header>
@@ -805,8 +809,62 @@ tr:hover td { background: #faf8f4; }
 
     <div class="grid-2" style="margin-bottom:14px;">
       <div class="card">
-        <div class="card-header"><div><h2 class="card-title">3D Symmetric 72-Tract Atlas (Click Any Node)</h2><p class="card-sub">Highlighted thick tube = active selected tract. Hover any segment for exact tract, node (1&ndash;100), and value.</p></div></div>
-        <div id="plot-tr-3d" style="height:440px;"></div>
+        <div class="card-header" style="margin-bottom:6px;align-items:center;">
+          <div>
+            <h2 class="card-title">3D Symmetric 72-Tract Atlas (WebGL Streamtubes)</h2>
+            <p class="card-sub">14,400 real streamlines (200/tract) &middot; MNI152 glass brain &middot; Drag to orbit, scroll to zoom, <strong>click any node</strong>.</p>
+          </div>
+          <div style="display:flex;gap:4px;flex-wrap:wrap;">
+            <button class="tr-cam-btn" data-cam="iso">3D</button>
+            <button class="tr-cam-btn" data-cam="L">L</button>
+            <button class="tr-cam-btn" data-cam="R">R</button>
+            <button class="tr-cam-btn" data-cam="A">A</button>
+            <button class="tr-cam-btn" data-cam="P">P</button>
+            <button class="tr-cam-btn" data-cam="D">D</button>
+            <button class="tr-cam-btn" id="tr-png-btn" title="Download high-res PNG">PNG</button>
+          </div>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:11.5px;margin-bottom:8px;color:#44403c;">
+          <label>View:
+            <select id="tr-display" style="padding:2px 6px;border:1px solid #d6d3d1;border-radius:5px;font-size:11.5px;">
+              <option value="focus" selected>Focus Selected (200 fibers + ghost)</option>
+              <option value="isolate">Isolate Selected Only (200 fibers)</option>
+              <option value="family">Same Tract Family</option>
+              <option value="all">All 72 Tracts (3,240 fibers)</option>
+            </select>
+          </label>
+          <label>Colormap:
+            <select id="tr-cmap" style="padding:2px 6px;border:1px solid #d6d3d1;border-radius:5px;font-size:11.5px;">
+              <option value="auto" selected>Auto (by mode)</option>
+              <option value="wred">White &rarr; Red (FURY)</option>
+              <option value="hot">Hot / Inferno</option>
+              <option value="rdbu">RdBu Diverging</option>
+              <option value="viridis">Viridis</option>
+              <option value="dec">DEC RGB (Orientation)</option>
+            </select>
+          </label>
+          <label>Canvas:
+            <select id="tr-theme" style="padding:2px 6px;border:1px solid #d6d3d1;border-radius:5px;font-size:11.5px;">
+              <option value="dark" selected>Dark Studio</option>
+              <option value="light">Light Paper</option>
+            </select>
+          </label>
+          <label>Tube: <input type="range" id="tr-radius" min="0.25" max="1.15" step="0.05" value="0.58" style="width:62px;vertical-align:middle;"></label>
+          <label>Brain: <input type="range" id="tr-brain-op" min="0" max="0.45" step="0.02" value="0.18" style="width:62px;vertical-align:middle;"></label>
+        </div>
+        <div id="tr-3d-wrap" style="position:relative;height:440px;border-radius:10px;overflow:hidden;background:#0a0d14;border:1px solid #292524;">
+          <div id="plot-tr-3d" style="width:100%;height:100%;cursor:grab;"></div>
+          <div id="tr-3d-badge" style="position:absolute;top:10px;left:12px;font-family:'JetBrains Mono',monospace;font-size:11px;color:rgba(226,232,240,0.82);pointer-events:none;text-shadow:0 1px 3px rgba(0,0,0,0.8);">MNI152 RAS &middot; L / R</div>
+          <div id="tr-3d-tip" style="display:none;position:absolute;pointer-events:none;background:rgba(15,23,42,0.92);color:#f8fafc;padding:5px 9px;border-radius:6px;font-size:11.5px;border:1px solid rgba(148,163,184,0.35);white-space:nowrap;z-index:5;"></div>
+          <div id="tr-3d-cbar" style="position:absolute;bottom:10px;right:12px;background:rgba(15,23,42,0.72);padding:6px 10px;border-radius:7px;border:1px solid rgba(148,163,184,0.25);pointer-events:none;min-width:170px;">
+            <div id="tr-cbar-title" style="font-size:10px;color:#e2e8f0;font-weight:600;margin-bottom:3px;text-align:center;">Mean Normative z</div>
+            <div id="tr-cbar-grad" style="height:9px;border-radius:3px;background:linear-gradient(90deg,#1d4ed8,#e5e7eb,#dc2626);"></div>
+            <div style="display:flex;justify-content:space-between;font-family:'JetBrains Mono',monospace;font-size:9.5px;color:#cbd5e1;margin-top:2px;">
+              <span id="tr-cbar-min">-1.8</span><span id="tr-cbar-mid">0</span><span id="tr-cbar-max">+1.8</span>
+            </div>
+          </div>
+          <div id="tr-3d-overlay" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,13,20,0.78);color:#e2e8f0;font-size:13px;font-weight:600;">Loading 14,400 streamlines &amp; MNI152 mesh...</div>
+        </div>
       </div>
       <div class="card">
         <div class="card-header"><div><h2 class="card-title" id="tr-curve-title">HBR-SHASHo Lifespan Centiles (18&ndash;95 y)</h2><p class="card-sub">Ribbons: <strong>1st&ndash;99th</strong> (outer), <strong>5th&ndash;95th</strong> (mid), <strong>10th&ndash;90th</strong> (inner), and <strong>50th</strong> median (no quartiles).</p></div></div>
@@ -2032,33 +2090,617 @@ function renderClinicalValidationPlots() {
 }
 
 
-// ==================== TRACTOMETRY (72 x 100) v0.2 ====================
+
+// ==================== TRACTOMETRY (72 x 100) v0.2 — THREE.JS STREAMTUBES ====================
 let TR_DATA = null;
+let TR_MESH = null; // decoded streamlines + brain mesh
 let TR_LOADING = false;
-let TR_STATE = { mode: 'group_z', metric: 'fw', group: 'Dementia', contrast: 'Dementia_vs_CN', tractIdx: 0, node: 50, sex: 0 };
+let TR_STATE = {
+  mode: 'group_z', metric: 'fw', group: 'Dementia', contrast: 'Dementia_vs_CN',
+  tractIdx: 0, node: 50, sex: 0,
+  display: 'focus', cmap: 'auto', theme: 'dark', radius: 0.58, brainOp: 0.18
+};
+
+// Three.js scene state
+const TR3 = {
+  ready: false, renderer: null, scene: null, camera: null, controls: null,
+  brainMesh: null, allMesh: null, focusMesh: null, nodeMarker: null,
+  allTractRanges: null, focusTractBuilt: -1, rafId: null,
+  allSlPerTract: 45
+};
+
+function decodeB64Bytes(b64) {
+  const bin = atob(b64);
+  const u8 = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  return u8;
+}
+
+function decodeAtlasMesh(j) {
+  const u8d = decodeB64Bytes(j.sl_delta_b64);
+  const i16d = new Int16Array(u8d.buffer, u8d.byteOffset, u8d.byteLength / 2);
+  const u8n = decodeB64Bytes(j.sl_node_b64);
+  const T = j.n_tracts, S = j.n_sl, P = j.n_pts, invS = 1.0 / j.scale;
+  // Reconstruct Float32Array positions (T * S * P * 3)
+  const pos = new Float32Array(T * S * P * 3);
+  let off = 0;
+  for (let t = 0; t < T; t++) {
+    for (let s = 0; s < S; s++) {
+      let x = 0, y = 0, z = 0;
+      for (let p = 0; p < P; p++) {
+        x += i16d[off]; y += i16d[off + 1]; z += i16d[off + 2];
+        pos[off] = x * invS; pos[off + 1] = y * invS; pos[off + 2] = z * invS;
+        off += 3;
+      }
+    }
+  }
+  const bv8 = decodeB64Bytes(j.brain_v_b64);
+  const bvi = new Int16Array(bv8.buffer, bv8.byteOffset, bv8.byteLength / 2);
+  const bVerts = new Float32Array(bvi.length);
+  for (let i = 0; i < bvi.length; i++) bVerts[i] = bvi[i] * invS;
+  const bf8 = decodeB64Bytes(j.brain_f_b64);
+  const bFaces = new Uint16Array(bf8.buffer, bf8.byteOffset, bf8.byteLength / 2);
+  return { T, S, P, pos, nodes: u8n, bVerts, bFaces };
+}
+
+// Analytical cylindrical streamtube GLSL shader (FURY / MRview style)
+const TUBE_VERT = `
+  attribute vec3 aTangent;
+  attribute float aSide;
+  attribute vec3 aColor;
+  attribute float aAlpha;
+  attribute float aRadiusScale;
+  uniform float uRadius;
+  varying vec3 vColor;
+  varying float vAlpha;
+  varying float vSide;
+  varying vec3 vPerp;
+  varying vec3 vViewOrtho;
+  varying vec3 vTangentV;
+  void main() {
+    vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+    vec3 T = normalize((modelViewMatrix * vec4(aTangent, 0.0)).xyz + vec3(1e-6));
+    vec3 V = normalize(-mvPos.xyz + vec3(1e-6));
+    vec3 perp = cross(V, T);
+    float pl = length(perp);
+    perp = pl > 1e-4 ? perp / pl : vec3(1.0, 0.0, 0.0);
+    float r = uRadius * aRadiusScale * step(0.005, aAlpha);
+    mvPos.xyz += perp * (aSide * r);
+    vColor = aColor;
+    vAlpha = aAlpha;
+    vSide = aSide;
+    vPerp = perp;
+    vViewOrtho = normalize(cross(T, perp));
+    vTangentV = T;
+    gl_Position = projectionMatrix * mvPos;
+  }
+`;
+
+const TUBE_FRAG = `
+  uniform vec3 uLightDir;
+  uniform float uAmbient;
+  varying vec3 vColor;
+  varying float vAlpha;
+  varying float vSide;
+  varying vec3 vPerp;
+  varying vec3 vViewOrtho;
+  void main() {
+    if (vAlpha < 0.01) discard;
+    float s2 = clamp(vSide * vSide, 0.0, 0.995);
+    float zCyl = sqrt(1.0 - s2);
+    vec3 N = normalize(vPerp * vSide + vViewOrtho * zCyl);
+    vec3 L = normalize(uLightDir);
+    vec3 V = vec3(0.0, 0.0, 1.0);
+    float diff = max(dot(N, L), 0.0);
+    float diffFill = max(dot(N, normalize(vec3(-0.6, -0.4, 0.65))), 0.0) * 0.28;
+    vec3 H = normalize(L + V);
+    float spec = pow(max(dot(N, H), 0.0), 28.0) * 0.34;
+    float edgeAO = mix(0.62, 1.0, zCyl);
+    vec3 col = vColor * (uAmbient + 0.72 * diff + diffFill) * edgeAO + vec3(spec);
+    // Soft anti-aliased edge
+    float aa = smoothstep(1.0, 0.84, abs(vSide));
+    gl_FragColor = vec4(col, vAlpha * aa);
+  }
+`;
+
+// Fresnel translucent frosted glass-brain shader
+const BRAIN_VERT = `
+  varying vec3 vNormalV;
+  varying vec3 vViewDir;
+  void main() {
+    vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+    vNormalV = normalize(normalMatrix * normal);
+    vViewDir = normalize(-mvPos.xyz);
+    gl_Position = projectionMatrix * mvPos;
+  }
+`;
+
+const BRAIN_FRAG = `
+  uniform vec3 uColor;
+  uniform float uOpacity;
+  varying vec3 vNormalV;
+  varying vec3 vViewDir;
+  void main() {
+    float ndv = abs(dot(normalize(vNormalV), normalize(vViewDir)));
+    float fresnel = pow(1.0 - ndv, 2.2);
+    float alpha = uOpacity * (0.18 + 0.95 * fresnel);
+    vec3 col = uColor * (0.7 + 0.55 * fresnel);
+    gl_FragColor = vec4(col, alpha);
+  }
+`;
+
+function buildTubeGeometry(tractIndices, nSlPerTract) {
+  const { S, P, pos, nodes } = TR_MESH;
+  const useS = Math.min(nSlPerTract, S);
+  const segsPerSl = P - 1;
+  const totalVerts = tractIndices.length * useS * P * 2;
+  const totalIdx = tractIndices.length * useS * segsPerSl * 6;
+
+  const gPos = new Float32Array(totalVerts * 3);
+  const gTan = new Float32Array(totalVerts * 3);
+  const gSide = new Float32Array(totalVerts);
+  const gCol = new Float32Array(totalVerts * 3);
+  const gAlpha = new Float32Array(totalVerts);
+  const gRad = new Float32Array(totalVerts);
+  const gIdx = totalVerts > 65535 ? new Uint32Array(totalIdx) : new Uint16Array(totalIdx);
+
+  let vi = 0, ii = 0;
+  for (let ti_i = 0; ti_i < tractIndices.length; ti_i++) {
+    const t = tractIndices[ti_i];
+    for (let s = 0; s < useS; s++) {
+      const baseSl = (t * S + s) * P;
+      const vStart = vi;
+      for (let p = 0; p < P; p++) {
+        const po = (baseSl + p) * 3;
+        const px = pos[po], py = pos[po + 1], pz = pos[po + 2];
+        const pPrev = Math.max(0, p - 1), pNext = Math.min(P - 1, p + 1);
+        const o0 = (baseSl + pPrev) * 3, o1 = (baseSl + pNext) * 3;
+        let tx = pos[o1] - pos[o0], ty = pos[o1 + 1] - pos[o0 + 1], tz = pos[o1 + 2] - pos[o0 + 2];
+        const tl = Math.hypot(tx, ty, tz) || 1;
+        tx /= tl; ty /= tl; tz /= tl;
+
+        for (let k = 0; k < 2; k++) {
+          const vo = vi * 3;
+          gPos[vo] = px; gPos[vo + 1] = py; gPos[vo + 2] = pz;
+          gTan[vo] = tx; gTan[vo + 1] = ty; gTan[vo + 2] = tz;
+          gSide[vi] = k === 0 ? -1.0 : 1.0;
+          gCol[vo] = 0.85; gCol[vo + 1] = 0.85; gCol[vo + 2] = 0.85;
+          gAlpha[vi] = 1.0;
+          gRad[vi] = 1.0;
+          vi++;
+        }
+      }
+      for (let p = 0; p < segsPerSl; p++) {
+        const a = vStart + p * 2, b = a + 1, c = a + 2, d = a + 3;
+        gIdx[ii++] = a; gIdx[ii++] = b; gIdx[ii++] = c;
+        gIdx[ii++] = b; gIdx[ii++] = d; gIdx[ii++] = c;
+      }
+    }
+  }
+  const geom = new THREE.BufferGeometry();
+  geom.setAttribute('position', new THREE.BufferAttribute(gPos, 3));
+  geom.setAttribute('aTangent', new THREE.BufferAttribute(gTan, 3));
+  geom.setAttribute('aSide', new THREE.BufferAttribute(gSide, 1));
+  geom.setAttribute('aColor', new THREE.BufferAttribute(gCol, 3));
+  geom.setAttribute('aAlpha', new THREE.BufferAttribute(gAlpha, 1));
+  geom.setAttribute('aRadiusScale', new THREE.BufferAttribute(gRad, 1));
+  geom.setIndex(new THREE.BufferAttribute(gIdx, 1));
+  geom.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, -18, 6), 120);
+  return geom;
+}
+
+function makeTubeMaterial(radius, transparent, depthWrite) {
+  return new THREE.ShaderMaterial({
+    vertexShader: TUBE_VERT,
+    fragmentShader: TUBE_FRAG,
+    uniforms: {
+      uRadius: { value: radius },
+      uLightDir: { value: new THREE.Vector3(0.45, 0.65, 0.85).normalize() },
+      uAmbient: { value: 0.34 }
+    },
+    side: THREE.DoubleSide,
+    transparent,
+    depthWrite,
+  });
+}
+
+function sampleCmap(t, cmap) {
+  t = Math.max(0, Math.min(1, t));
+  if (cmap === 'wred') {
+    // Classic FURY/Chandio white -> rose -> crimson -> deep red
+    if (t < 0.5) {
+      const u = t * 2;
+      return [0.96 + 0.04 * u, 0.94 * (1 - u) + 0.38 * u, 0.92 * (1 - u) + 0.36 * u];
+    } else {
+      const u = (t - 0.5) * 2;
+      return [1.0 - 0.18 * u, 0.38 * (1 - u) + 0.02 * u, 0.36 * (1 - u) + 0.02 * u];
+    }
+  }
+  if (cmap === 'hot') {
+    const r = Math.min(1, Math.max(0, t * 2.4));
+    const g = Math.min(1, Math.max(0, (t - 0.32) * 2.1));
+    const b = Math.min(1, Math.max(0, (t - 0.68) * 3.1));
+    return [r, g, b];
+  }
+  if (cmap === 'viridis') {
+    return [
+      Math.min(1, Math.max(0, 0.27 - 0.65 * t + 1.38 * t * t)),
+      Math.min(1, Math.max(0, 0.01 + 0.90 * t)),
+      Math.min(1, Math.max(0, 0.33 + 0.52 * Math.sin(t * 3.14159) - 0.30 * t))
+    ];
+  }
+  // rdbu diverging (0=blue, 0.5=warm light gray, 1=crimson)
+  if (t < 0.5) {
+    const u = (0.5 - t) * 2;
+    return [0.88 * (1 - u) + 0.11 * u, 0.88 * (1 - u) + 0.38 * u, 0.90 * (1 - u) + 0.88 * u];
+  } else {
+    const u = (t - 0.5) * 2;
+    return [0.88 * (1 - u) + 0.90 * u, 0.88 * (1 - u) + 0.16 * u, 0.90 * (1 - u) + 0.12 * u];
+  }
+}
+
+function activeCmapName() {
+  if (TR_STATE.cmap !== 'auto') return TR_STATE.cmap;
+  if (TR_STATE.mode === 'slope' && TR_STATE.metric === 'fw') return 'wred';
+  return 'rdbu';
+}
+
+function getTractNodeValues(t) {
+  const { mode, metric, group, contrast } = TR_STATE;
+  const m2 = metric === 'fat' ? 1 : 0;
+  const m4 = Math.max(0, TR_DATA.metric_names_4.indexOf(metric));
+  const tname = TR_DATA.tract_names[t];
+  if (mode === 'slope') {
+    const vals = TR_DATA.cn_slope_50plus[t][m2];
+    return m2 === 0
+      ? { vals, vmin: 0, vmax: 0.025, div: false, unit: '/dec', title: 'CN FW Slope (50+ y, Δ/dec)' }
+      : { vals, vmin: -0.025, vmax: 0.025, div: true, unit: '/dec', title: 'CN FA_t Slope (50+ y, Δ/dec)' };
+  }
+  if (mode === 'group_z') {
+    return { vals: TR_DATA.group_mean_z_4[group][t][m4], vmin: -1.6, vmax: 1.6, div: true, unit: ' z', title: `${group.replace(/_/g,' ')} Mean z (${metric.toUpperCase()})` };
+  }
+  if (mode === 'contrast') {
+    const ct = TR_DATA.contrasts[contrast];
+    const vmax = contrast === 'CN_Age' ? 20 : 10;
+    const vals = ct.neglog10p[t][m4].map((nlp, i) => ct.sig_global[t][m4][i] ? Math.sign(ct.beta[t][m4][i] || 1) * nlp : 0);
+    return { vals, sig: ct.sig_global[t][m4], vmin: -vmax, vmax, div: true, unit: ' ±log10p', title: `${contrast.replace(/_/g,' ')} (signed −log10 p)` };
+  }
+  // asym
+  const base = tname.replace(/_(left|right)$/, '');
+  const pi = TR_DATA.asymmetry.pair_names.indexOf(base);
+  if (pi >= 0) {
+    const sgn = tname.endsWith('_left') ? 1 : -1;
+    const vals = TR_DATA.asymmetry.cn_mean_ai_2[pi][m2].map(v => v * sgn);
+    return { vals, vmin: -0.2, vmax: 0.2, div: true, unit: ' AI', title: `Asymmetry AI_s (${metric.toUpperCase()})` };
+  }
+  return { vals: new Array(100).fill(0), vmin: -0.2, vmax: 0.2, div: true, unit: ' AI', title: 'Asymmetry AI_s' };
+}
+
+function updateColorbar(info) {
+  const cm = activeCmapName();
+  const titleEl = document.getElementById('tr-cbar-title');
+  const gradEl = document.getElementById('tr-cbar-grad');
+  if (cm === 'dec') {
+    titleEl.textContent = 'DEC RGB (L-R / A-P / S-I)';
+    gradEl.style.background = 'linear-gradient(90deg,rgb(235,60,60),rgb(55,215,90),rgb(65,125,245))';
+    document.getElementById('tr-cbar-min').textContent = 'X';
+    document.getElementById('tr-cbar-mid').textContent = 'Y';
+    document.getElementById('tr-cbar-max').textContent = 'Z';
+    return;
+  }
+  titleEl.textContent = info.title;
+  const stops = [];
+  for (let i = 0; i <= 10; i++) {
+    const [r, g, b] = sampleCmap(i / 10, cm);
+    stops.push(`rgb(${Math.round(r*255)},${Math.round(g*255)},${Math.round(b*255)})`);
+  }
+  gradEl.style.background = `linear-gradient(90deg,${stops.join(',')})`;
+  const fmt = v => Math.abs(v) < 0.1 && v !== 0 ? v.toFixed(3) : Math.abs(v) < 5 ? v.toFixed(1) : v.toFixed(0);
+  document.getElementById('tr-cbar-min').textContent = fmt(info.vmin);
+  document.getElementById('tr-cbar-mid').textContent = fmt(0.5 * (info.vmin + info.vmax));
+  document.getElementById('tr-cbar-max').textContent = (info.vmax > 0 ? '+' : '') + fmt(info.vmax);
+}
+
+function colorizeGeometry(geom, tractIndices, nSlPerTract, isFocus) {
+  const { S, P, nodes } = TR_MESH;
+  const useS = Math.min(nSlPerTract, S);
+  const aCol = geom.getAttribute('aColor').array;
+  const aAlp = geom.getAttribute('aAlpha').array;
+  const aRad = geom.getAttribute('aRadiusScale').array;
+  const aTan = geom.getAttribute('aTangent').array;
+  const cm = activeCmapName();
+  const selFam = TR_DATA.tract_families[TR_STATE.tractIdx];
+  const disp = TR_STATE.display;
+  const isDark = TR_STATE.theme === 'dark';
+
+  let vi = 0;
+  let lastInfo = null;
+  for (let ti_i = 0; ti_i < tractIndices.length; ti_i++) {
+    const t = tractIndices[ti_i];
+    const info = getTractNodeValues(t);
+    lastInfo = info;
+    const span = Math.max(1e-8, info.vmax - info.vmin);
+    let alphaBase = 1.0, radBase = 1.0, isGhost = false;
+    if (!isFocus) {
+      if (t === TR_STATE.tractIdx) { alphaBase = 0.0; radBase = 0.0; } // rendered by focusMesh at 200 sl!
+      else if (disp === 'isolate') { alphaBase = 0.0; radBase = 0.0; }
+      else if (disp === 'focus') { alphaBase = isDark ? 0.08 : 0.07; radBase = 0.42; isGhost = true; }
+      else if (disp === 'family') {
+        if (TR_DATA.tract_families[t] === selFam) { alphaBase = 0.85; radBase = 0.72; }
+        else { alphaBase = isDark ? 0.04 : 0.04; radBase = 0.35; isGhost = true; }
+      } else { alphaBase = 0.88; radBase = 0.65; }
+    } else {
+      alphaBase = 1.0; radBase = 1.05;
+    }
+
+    for (let s = 0; s < useS; s++) {
+      const baseSl = (t * S + s) * P;
+      for (let p = 0; p < P; p++) {
+        const nid = nodes[baseSl + p];
+        let r, g, b, al = alphaBase;
+        if (isGhost) {
+          r = isDark ? 0.52 : 0.48; g = isDark ? 0.56 : 0.50; b = isDark ? 0.62 : 0.52;
+        } else if (cm === 'dec') {
+          const to = vi * 3;
+          r = Math.abs(aTan[to]); g = Math.abs(aTan[to + 1]); b = Math.abs(aTan[to + 2]);
+        } else if (info.sig && !info.sig[nid]) {
+          // Muted neutral beige/slate for non-significant nodes in contrast mode
+          r = isDark ? 0.48 : 0.76; g = isDark ? 0.46 : 0.73; b = isDark ? 0.43 : 0.68;
+          al = alphaBase * 0.55;
+        } else {
+          const v = info.vals[nid] || 0;
+          const u = (v - info.vmin) / span;
+          [r, g, b] = sampleCmap(u, cm);
+        }
+        // Subtle glow highlight around active clicked node on focusMesh
+        if (isFocus && Math.abs(nid + 1 - TR_STATE.node) <= 2) {
+          r = Math.min(1, r * 0.65 + 0.35); g = Math.min(1, g * 0.65 + 0.35); b = Math.min(1, b * 0.45 + 0.05);
+        }
+        for (let k = 0; k < 2; k++) {
+          const vo = vi * 3;
+          aCol[vo] = r; aCol[vo + 1] = g; aCol[vo + 2] = b;
+          aAlp[vi] = al; aRad[vi] = radBase;
+          vi++;
+        }
+      }
+    }
+  }
+  geom.getAttribute('aColor').needsUpdate = true;
+  geom.getAttribute('aAlpha').needsUpdate = true;
+  geom.getAttribute('aRadiusScale').needsUpdate = true;
+  return lastInfo;
+}
+
+function setCameraPreset(preset) {
+  if (!TR3.ready) return;
+  const tgt = new THREE.Vector3(0, -18, 6);
+  const d = 315;
+  const map = {
+    iso: [-d * 0.72, -d * 0.48, d * 0.36],
+    L: [-d, -18, 6],
+    R: [d, -18, 6],
+    A: [0, d - 18, 6],
+    P: [0, -d - 18, 6],
+    D: [0, -18.5, d]
+  };
+  const p = map[preset] || map.iso;
+  TR3.camera.position.set(p[0], p[1], p[2]);
+  TR3.controls.target.copy(tgt);
+  TR3.controls.update();
+}
+
+function applyTheme3D() {
+  if (!TR3.ready) return;
+  const dark = TR_STATE.theme === 'dark';
+  const wrap = document.getElementById('tr-3d-wrap');
+  wrap.style.background = dark ? '#0a0d14' : '#ffffff';
+  wrap.style.borderColor = dark ? '#292524' : '#d6d3d1';
+  TR3.renderer.setClearColor(dark ? 0x0a0d14 : 0xffffff, 1);
+  TR3.brainMesh.material.uniforms.uColor.value.setHex(dark ? 0x94a3b8 : 0x64748b);
+  TR3.brainMesh.material.uniforms.uOpacity.value = TR_STATE.brainOp;
+  TR3.focusMesh.material.uniforms.uAmbient.value = dark ? 0.34 : 0.48;
+  TR3.allMesh.material.uniforms.uAmbient.value = dark ? 0.34 : 0.48;
+  document.getElementById('tr-3d-badge').style.color = dark ? 'rgba(226,232,240,0.82)' : 'rgba(28,25,23,0.75)';
+  document.getElementById('tr-3d-badge').style.textShadow = dark ? '0 1px 3px rgba(0,0,0,0.8)' : 'none';
+  const cbar = document.getElementById('tr-3d-cbar');
+  cbar.style.background = dark ? 'rgba(15,23,42,0.75)' : 'rgba(255,255,255,0.88)';
+  cbar.style.borderColor = dark ? 'rgba(148,163,184,0.25)' : 'rgba(120,113,108,0.3)';
+  document.getElementById('tr-cbar-title').style.color = dark ? '#e2e8f0' : '#1c1917';
+  ['tr-cbar-min','tr-cbar-mid','tr-cbar-max'].forEach(id => {
+    document.getElementById(id).style.color = dark ? '#cbd5e1' : '#44403c';
+  });
+}
+
+function initThreeScene() {
+  const container = document.getElementById('plot-tr-3d');
+  container.innerHTML = '';
+  const w = container.clientWidth || 620, h = container.clientHeight || 440;
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(w, h);
+  renderer.sortObjects = true;
+  container.appendChild(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(36, w / h, 1, 1200);
+  camera.up.set(0, 0, 1);
+
+  const controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.08;
+  controls.minDistance = 80;
+  controls.maxDistance = 480;
+  controls.target.set(0, -18, 6);
+
+  // 1. All-72 overview / ghost streamtube mesh
+  const allIdx = Array.from({ length: 72 }, (_, i) => i);
+  const allGeom = buildTubeGeometry(allIdx, TR3.allSlPerTract);
+  const allMat = makeTubeMaterial(TR_STATE.radius, true, false);
+  const allMesh = new THREE.Mesh(allGeom, allMat);
+  allMesh.renderOrder = 1;
+  scene.add(allMesh);
+
+  // 2. Active focused tract mesh (200 real streamlines, opaque/depth-written for crisp self-occlusion!)
+  const focusGeom = buildTubeGeometry([TR_STATE.tractIdx], TR_MESH.S);
+  const focusMat = makeTubeMaterial(TR_STATE.radius, true, true);
+  const focusMesh = new THREE.Mesh(focusGeom, focusMat);
+  focusMesh.renderOrder = 2;
+  scene.add(focusMesh);
+
+  // 3. Translucent Fresnel glass brain (renderOrder 3, depthWrite false so fibers shine cleanly inside!)
+  const bGeom = new THREE.BufferGeometry();
+  bGeom.setAttribute('position', new THREE.BufferAttribute(TR_MESH.bVerts, 3));
+  bGeom.setIndex(new THREE.BufferAttribute(TR_MESH.bFaces, 1));
+  bGeom.computeVertexNormals();
+  const bMat = new THREE.ShaderMaterial({
+    vertexShader: BRAIN_VERT, fragmentShader: BRAIN_FRAG,
+    uniforms: { uColor: { value: new THREE.Color(0x94a3b8) }, uOpacity: { value: TR_STATE.brainOp } },
+    transparent: true, depthWrite: false, side: THREE.FrontSide
+  });
+  const brainMesh = new THREE.Mesh(bGeom, bMat);
+  brainMesh.renderOrder = 3;
+  scene.add(brainMesh);
+
+  // 4. Active clicked node glowing marker sphere
+  const nmGeom = new THREE.SphereGeometry(2.8, 16, 16);
+  const nmMat = new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.92, depthTest: false });
+  const nodeMarker = new THREE.Mesh(nmGeom, nmMat);
+  nodeMarker.renderOrder = 4;
+  scene.add(nodeMarker);
+
+  Object.assign(TR3, { ready: true, renderer, scene, camera, controls, brainMesh, allMesh, focusMesh, nodeMarker, focusTractBuilt: TR_STATE.tractIdx });
+  applyTheme3D();
+  setCameraPreset('iso');
+
+  // Pointer click + hover picking (screen-space projection onto centroids — instant & exact!)
+  let downX = 0, downY = 0;
+  const dom = renderer.domElement;
+  dom.addEventListener('pointerdown', e => { downX = e.clientX; downY = e.clientY; container.style.cursor = 'grabbing'; });
+  dom.addEventListener('pointerup', e => {
+    container.style.cursor = 'grab';
+    if (Math.hypot(e.clientX - downX, e.clientY - downY) > 5) return;
+    const hit = pickTractNode(e);
+    if (!hit) return;
+    TR_STATE.tractIdx = hit.t;
+    TR_STATE.node = hit.node;
+    document.getElementById('tr-select').value = hit.t;
+    document.getElementById('tr-node').value = hit.node;
+    document.getElementById('tr-node-lbl').textContent = hit.node;
+    renderTractometry3D(); renderTractometryCentile(); renderTractometryProfile();
+  });
+  dom.addEventListener('pointermove', e => {
+    const tip = document.getElementById('tr-3d-tip');
+    const hit = pickTractNode(e);
+    if (!hit) { tip.style.display = 'none'; return; }
+    const rect = dom.getBoundingClientRect();
+    const info = getTractNodeValues(hit.t);
+    const val = (info.vals[hit.node - 1] || 0).toFixed(3);
+    tip.innerHTML = `<strong>${TR_DATA.tract_names[hit.t]}</strong> &middot; node ${hit.node}<br>${val}${info.unit}`;
+    tip.style.left = Math.min(rect.width - 170, Math.max(8, e.clientX - rect.left + 12)) + 'px';
+    tip.style.top = Math.max(8, e.clientY - rect.top - 36) + 'px';
+    tip.style.display = 'block';
+  });
+  dom.addEventListener('pointerleave', () => { document.getElementById('tr-3d-tip').style.display = 'none'; });
+
+  window.addEventListener('resize', () => {
+    if (!TR3.ready) return;
+    const nw = container.clientWidth, nh = container.clientHeight;
+    if (nw > 40 && nh > 40) {
+      TR3.camera.aspect = nw / nh;
+      TR3.camera.updateProjectionMatrix();
+      TR3.renderer.setSize(nw, nh);
+    }
+  });
+
+  function animate() {
+    TR3.rafId = requestAnimationFrame(animate);
+    controls.update();
+    renderer.render(scene, camera);
+  }
+  animate();
+  document.getElementById('tr-3d-overlay').style.display = 'none';
+}
+
+function pickTractNode(e) {
+  if (!TR3.ready || !TR_DATA) return null;
+  const rect = TR3.renderer.domElement.getBoundingClientRect();
+  const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+  const C = TR_DATA.centroids_100;
+  const tmp = new THREE.Vector3();
+  let best = null, bestScore = 18 * 18;
+  // Prioritize currently selected tract slightly in focus mode
+  const selFam = TR_DATA.tract_families[TR_STATE.tractIdx];
+  for (let t = 0; t < 72; t++) {
+    if (TR_STATE.display === 'isolate' && t !== TR_STATE.tractIdx) continue;
+    const isSel = (t === TR_STATE.tractIdx);
+    if (TR_STATE.display === 'focus' && !isSel) continue;
+    if (TR_STATE.display === 'family' && TR_DATA.tract_families[t] !== selFam) continue;
+    for (let s = 0; s < 100; s++) {
+      const p = C[t][s];
+      tmp.set(p[0], p[1], p[2]).project(TR3.camera);
+      if (tmp.z < -1 || tmp.z > 1) continue;
+      const sx = (tmp.x * 0.5 + 0.5) * rect.width;
+      const sy = (-tmp.y * 0.5 + 0.5) * rect.height;
+      const d2 = (sx - mx) * (sx - mx) + (sy - my) * (sy - my);
+      if (d2 < bestScore) { bestScore = d2; best = { t, node: s + 1 }; }
+    }
+  }
+  return best;
+}
+
+function renderTractometry3D() {
+  if (!TR3.ready || !TR_DATA || !TR_MESH) return;
+  if (TR3.focusTractBuilt !== TR_STATE.tractIdx) {
+    TR3.focusMesh.geometry.dispose();
+    TR3.focusMesh.geometry = buildTubeGeometry([TR_STATE.tractIdx], TR_MESH.S);
+    TR3.focusTractBuilt = TR_STATE.tractIdx;
+  }
+  const allIdx = Array.from({ length: 72 }, (_, i) => i);
+  // Enable depthWrite on allMesh when showing All 72 / Family solidly so overlap is clean
+  const solidAll = (TR_STATE.display === 'all' || TR_STATE.display === 'family');
+  TR3.allMesh.material.depthWrite = solidAll;
+  colorizeGeometry(TR3.allMesh.geometry, allIdx, TR3.allSlPerTract, false);
+  const info = colorizeGeometry(TR3.focusMesh.geometry, [TR_STATE.tractIdx], TR_MESH.S, true);
+  if (info) updateColorbar(info);
+
+  TR3.focusMesh.material.uniforms.uRadius.value = TR_STATE.radius;
+  TR3.allMesh.material.uniforms.uRadius.value = TR_STATE.radius;
+  TR3.brainMesh.material.uniforms.uOpacity.value = TR_STATE.brainOp;
+  TR3.brainMesh.visible = TR_STATE.brainOp > 0.005;
+
+  const cp = TR_DATA.centroids_100[TR_STATE.tractIdx][TR_STATE.node - 1];
+  TR3.nodeMarker.position.set(cp[0], cp[1], cp[2]);
+}
 
 async function initTractometryTab() {
-  if (TR_DATA) { renderTractometryAll(); return; }
+  if (TR_DATA && TR3.ready) {
+    const c = document.getElementById('plot-tr-3d');
+    if (c.clientWidth > 40) { TR3.camera.aspect = c.clientWidth / c.clientHeight; TR3.camera.updateProjectionMatrix(); TR3.renderer.setSize(c.clientWidth, c.clientHeight); }
+    renderTractometryAll();
+    return;
+  }
   if (TR_LOADING) return;
   TR_LOADING = true;
   const st = document.getElementById('tr-load-status');
-  st.textContent = 'Downloading 72×100 atlas (~2 MB gzip)...';
+  st.textContent = 'Downloading 72×100 atlas & 14,400 streamlines...';
   try {
-    const resp = await fetch('data/normative_tractometry_v2.json.gz?v=' + Date.now());
-    if (!resp.ok) throw new Error('HTTP ' + resp.status);
-    const buf = new Uint8Array(await resp.arrayBuffer());
-    const txt = pako.ungzip(buf, { to: 'string' });
-    TR_DATA = JSON.parse(txt);
+    const [rData, rMesh] = await Promise.all([
+      fetch('data/normative_tractometry_v2.json.gz?v=' + Date.now()),
+      fetch('data/atlas_3d_mesh_72.json.gz?v=' + Date.now())
+    ]);
+    if (!rData.ok) throw new Error('Data HTTP ' + rData.status);
+    if (!rMesh.ok) throw new Error('Mesh HTTP ' + rMesh.status);
+    const [bData, bMesh] = await Promise.all([rData.arrayBuffer(), rMesh.arrayBuffer()]);
+    TR_DATA = JSON.parse(pako.ungzip(new Uint8Array(bData), { to: 'string' }));
+    TR_MESH = decodeAtlasMesh(JSON.parse(pako.ungzip(new Uint8Array(bMesh), { to: 'string' })));
     st.textContent = `Loaded: ${TR_DATA.n_total_scans.toLocaleString()} scans · ${TR_DATA.n_train_cn.toLocaleString()} CN (${TR_DATA.n_train_protocols} protocols)`;
 
-    // Populate tract dropdown
     const tSel = document.getElementById('tr-select');
     tSel.innerHTML = TR_DATA.tract_names.map((t, i) => `<option value="${i}">${t} (${TR_DATA.tract_families[i]})</option>`).join('');
-    const defIdx = TR_DATA.tract_names.indexOf('IFO_left');
+    const defIdx = TR_DATA.tract_names.indexOf('CST_left');
     TR_STATE.tractIdx = defIdx >= 0 ? defIdx : 0;
     tSel.value = TR_STATE.tractIdx;
 
-    // Populate group dropdown (all bins already n >= 5)
     const gSel = document.getElementById('tr-group');
     const gOrder = ['Dementia', 'MCI', 'cSVD_extensive', 'cSVD_minimal', 'PD', 'Prodromal', 'Epilepsy', 'Tumor_or_focal', 'CN'];
     const grps = gOrder.filter(g => TR_DATA.group_n[g] >= 5);
@@ -2066,7 +2708,7 @@ async function initTractometryTab() {
     TR_STATE.group = grps.includes('Dementia') ? 'Dementia' : grps[0];
     gSel.value = TR_STATE.group;
 
-    // Wire events
+    // Wire data controls
     document.getElementById('tr-mode').onchange = e => {
       TR_STATE.mode = e.target.value;
       document.getElementById('tr-group-wrap').style.display = TR_STATE.mode === 'group_z' ? '' : 'none';
@@ -2080,102 +2722,33 @@ async function initTractometryTab() {
     document.getElementById('tr-node').oninput = e => {
       TR_STATE.node = +e.target.value;
       document.getElementById('tr-node-lbl').textContent = TR_STATE.node;
-      renderTractometryCentile();
+      renderTractometry3D(); renderTractometryCentile();
     };
     document.getElementById('tr-sex').onchange = e => { TR_STATE.sex = +e.target.value; renderTractometryCentile(); };
 
+    // Wire 3D visual controls
+    document.getElementById('tr-display').onchange = e => { TR_STATE.display = e.target.value; renderTractometry3D(); };
+    document.getElementById('tr-cmap').onchange = e => { TR_STATE.cmap = e.target.value; renderTractometry3D(); };
+    document.getElementById('tr-theme').onchange = e => { TR_STATE.theme = e.target.value; applyTheme3D(); renderTractometry3D(); };
+    document.getElementById('tr-radius').oninput = e => { TR_STATE.radius = +e.target.value; renderTractometry3D(); };
+    document.getElementById('tr-brain-op').oninput = e => { TR_STATE.brainOp = +e.target.value; renderTractometry3D(); };
+    document.querySelectorAll('.tr-cam-btn[data-cam]').forEach(b => b.onclick = () => setCameraPreset(b.dataset.cam));
+    document.getElementById('tr-png-btn').onclick = () => {
+      if (!TR3.ready) return;
+      TR3.renderer.render(TR3.scene, TR3.camera);
+      const a = document.createElement('a');
+      a.download = `FreeWater_${TR_DATA.tract_names[TR_STATE.tractIdx]}_${TR_STATE.metric}_${TR_STATE.mode}.png`;
+      a.href = TR3.renderer.domElement.toDataURL('image/png');
+      a.click();
+    };
+
+    initThreeScene();
     renderTractometryAll();
     renderTractometryBenchmarks();
   } catch (err) {
     st.innerHTML = `<span style="color:#be123c;">Error: ${err.message}</span>`;
+    document.getElementById('tr-3d-overlay').textContent = 'Error: ' + err.message;
     TR_LOADING = false;
-  }
-}
-
-function trColorDiv(v, vmax) {
-  const t = Math.max(-1, Math.min(1, v / vmax));
-  if (t >= 0) {
-    const r = 240 + Math.round(15 * t), g = Math.round(236 * (1 - t) + 55 * t), b = Math.round(228 * (1 - t) + 30 * t);
-    return `rgb(${r},${g},${b})`;
-  } else {
-    const u = -t;
-    const r = Math.round(240 * (1 - u) + 29 * u), g = Math.round(236 * (1 - u) + 78 * u), b = Math.round(228 * (1 - u) + 216 * u);
-    return `rgb(${r},${g},${b})`;
-  }
-}
-
-function renderTractometry3D() {
-  if (!TR_DATA) return;
-  const { mode, metric, group, contrast, tractIdx } = TR_STATE;
-  const m2 = metric === 'fat' ? 1 : 0;
-  const m4 = Math.max(0, TR_DATA.metric_names_4.indexOf(metric));
-  const C = TR_DATA.centroids_100;
-  const xs=[], ys=[], zs=[], cs=[], tx=[], cd=[];
-  const sxs=[], sys=[], szs=[], scs=[], stx=[];
-
-  // Build quick asymmetry map
-  const aiMap = {};
-  if (mode === 'asym') {
-    TR_DATA.asymmetry.pair_names.forEach((p, i) => { aiMap[p] = i; });
-  }
-
-  for (let t = 0; t < 72; t++) {
-    const tname = TR_DATA.tract_names[t];
-    const isSel = (t === tractIdx);
-    const step = isSel ? 1 : 2;
-    let vals = null, vmax = 2.0, unit = '';
-    if (mode === 'slope') {
-      vals = TR_DATA.cn_slope_50plus[t][m2]; vmax = m2 === 0 ? 0.04 : 0.025; unit = '/dec';
-    } else if (mode === 'group_z') {
-      vals = TR_DATA.group_mean_z_4[group][t][m4]; vmax = 1.8; unit = ' z';
-    } else if (mode === 'contrast') {
-      const ct = TR_DATA.contrasts[contrast];
-      vals = ct.neglog10p[t][m4].map((nlp, i) => ct.sig_global[t][m4][i] ? Math.sign(ct.beta[t][m4][i] || 1) * nlp : 0);
-      vmax = contrast === 'CN_Age' ? 20 : 10; unit = ' ±log10p';
-    } else if (mode === 'asym') {
-      const base = tname.replace(/_(left|right)$/, '');
-      if (base in aiMap) {
-        const sgn = tname.endsWith('_left') ? 1 : -1;
-        vals = TR_DATA.asymmetry.cn_mean_ai_2[aiMap[base]][m2].map(v => v * sgn);
-      } else {
-        vals = new Array(100).fill(0);
-      }
-      vmax = 0.25; unit = ' AI';
-    }
-    for (let s = 0; s < 100; s += step) {
-      const p = C[t][s], v = vals[s] || 0;
-      const col = (mode === 'contrast' && v === 0) ? 'rgba(180,175,168,0.28)' : trColorDiv(v, vmax);
-      const label = `<b>${tname}</b> · node ${s+1}<br>${v.toFixed(3)}${unit}`;
-      if (isSel) { sxs.push(p[0]); sys.push(p[1]); szs.push(p[2]); scs.push(col); stx.push(label); }
-      else { xs.push(p[0]); ys.push(p[1]); zs.push(p[2]); cs.push(col); tx.push(label); cd.push([t, s+1]); }
-    }
-    if (!isSel) { xs.push(null); ys.push(null); zs.push(null); cs.push('rgba(0,0,0,0)'); tx.push(''); cd.push([-1, 0]); }
-  }
-  const traces = [
-    { type: 'scatter3d', mode: 'lines', x: xs, y: ys, z: zs, text: tx, customdata: cd, hoverinfo: 'text',
-      line: { color: cs, width: 2.6 }, opacity: 0.72, name: 'Other tracts' },
-    { type: 'scatter3d', mode: 'lines+markers', x: sxs, y: sys, z: szs, text: stx, hoverinfo: 'text',
-      line: { color: scs, width: 9 }, marker: { size: 3.5, color: scs, line: { color: '#111', width: 0.6 } },
-      customdata: sxs.map((_, i) => [tractIdx, i+1]), name: TR_DATA.tract_names[tractIdx] }
-  ];
-  const el = document.getElementById('plot-tr-3d');
-  Plotly.react(el, traces, {
-    margin: { l: 0, r: 0, t: 0, b: 0 }, paper_bgcolor: '#fafaf9', showlegend: false,
-    scene: { xaxis: { visible: false }, yaxis: { visible: false }, zaxis: { visible: false }, aspectmode: 'data', bgcolor: '#f5f5f4',
-             camera: { eye: { x: 1.45, y: 0.9, z: 0.55 } } }
-  }, { responsive: true, displayModeBar: false });
-  if (!el._trClickBound) {
-    el._trClickBound = true;
-    el.on('plotly_click', ev => {
-      const pt = ev.points && ev.points[0];
-      if (!pt || !pt.customdata || pt.customdata[0] < 0) return;
-      TR_STATE.tractIdx = pt.customdata[0];
-      TR_STATE.node = pt.customdata[1];
-      document.getElementById('tr-select').value = TR_STATE.tractIdx;
-      document.getElementById('tr-node').value = TR_STATE.node;
-      document.getElementById('tr-node-lbl').textContent = TR_STATE.node;
-      renderTractometry3D(); renderTractometryCentile(); renderTractometryProfile();
-    });
   }
 }
 
