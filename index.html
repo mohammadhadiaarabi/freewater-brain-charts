@@ -226,7 +226,7 @@ tr:hover td { background: #faf8f4; }
 <body>
 <div id="loading">
   <div class="spinner"></div>
-  <div style="font-weight:700;font-size:15px;">Loading FreeWater Brain Charts (v0.1)...</div>
+  <div style="font-weight:700;font-size:15px;">Loading FreeWater Brain Charts (v0.2)...</div>
   <div id="load-msg" style="font-size:12.5px;color:#57534e;">Fetching aggregate normative curves & 3D MNI152 atlases (3.4 MB)</div>
 </div>
 
@@ -235,12 +235,13 @@ tr:hover td { background: #faf8f4; }
     <div class="brand-mark">FW+</div>
     <div>
       <div class="brand-title">FreeWater Brain Charts</div>
-      <div class="brand-sub">Lifespan Normative FW &middot; FA<sub>t</sub> &middot; vTRM-FW (v0.1 Preliminary)</div>
+      <div class="brand-sub">Lifespan Normative FW &middot; FA<sub>t</sub> &middot; vTRM-FW (v0.2 (4,211 Scans · 72×100 Tractometry))</div>
     </div>
   </div>
   <nav class="tabs" id="main-tabs">
     <button class="active" data-view="overview">Overview</button>
     <button data-view="brain">3D Brain Viewer</button>
+    <button data-view="tractometry">Tractometry (72&times;100)</button>
     <button data-view="charts">Normative Charts</button>
     <button data-view="lookup">Patient Lookup &amp; Longitudinal</button>
     <button data-view="clinical">Clinical Staging &amp; Biomarkers</button>
@@ -255,7 +256,7 @@ tr:hover td { background: #faf8f4; }
       <div>
         <h1>Lifespan Normative White-Matter Free Water (FW) &amp; Tissue FA<sub>t</sub></h1>
         <p>
-          Two-stage microstructural brain charts spanning <strong>ages 15.6&ndash;95.5 years</strong> across <strong>19 multi-shell &amp; clinical cohorts</strong> (N = 4,208 scans; 3,088 cognitively normal reference scans). Simultaneous quantification of early extracellular fluid accumulation (<strong>FW</strong>), late axonal microstructural degeneration (<strong>FA<sub>t</sub></strong>), and voxelwise spatial atypicality (<strong>vTRM-FW</strong>) &mdash; paired with our single-shell Wave-4 <strong>DL-FWE</strong> 3D U-Net.
+          Two-stage microstructural brain charts spanning <strong>ages 15.6&ndash;95.5 years</strong> across <strong>17 unified v2 multi-shell &amp; clinical cohorts</strong> (N = 4,211 scans; 3,085 cognitively normal reference scans). Simultaneous quantification of early extracellular fluid accumulation (<strong>FW</strong>), late axonal microstructural degeneration (<strong>FA<sub>t</sub></strong>), and voxelwise spatial atypicality (<strong>vTRM-FW</strong>) &mdash; paired with our single-shell Wave-4 <strong>DL-FWE</strong> 3D U-Net.
         </p>
         <div class="hero-tags">
           <span class="hero-tag">GIN / IMN &middot; Univ. Bordeaux &amp; CHU Bordeaux</span>
@@ -748,8 +749,86 @@ tr:hover td { background: #faf8f4; }
     </div>
   </section>
 
+  <!-- ==================== VIEW 6: TRACTOMETRY (72 x 100) v0.2 ==================== -->
+  <section id="view-tractometry" class="view">
+    <div class="card" style="margin-bottom:14px;">
+      <div class="card-header" style="margin-bottom:8px;">
+        <div>
+          <h2 class="card-title">Native-Space 72-Tract &times; 100-Node HBR-SHASHo Tractometry (v0.2)</h2>
+          <p class="card-sub">BundleWarp (&lambda;=0.5) symmetric atlas &middot; N = 4,211 unified v2 scans (17 cohorts) &middot; N = 3,085 exact-age adult CN reference (18.1&ndash;95.5 y, 15 acquisition protocols) &middot; Centiles: <strong>1st / 5th / 10th / 50th / 90th / 95th / 99th</strong>. <em>Note: STR_left/right run Superior&rarr;Inferior.</em></p>
+        </div>
+        <span id="tr-load-status" style="font-size:12px;color:#57534e;font-weight:600;">Ready</span>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-size:12.5px;padding-top:4px;border-top:1px solid #eeeae2;">
+        <label><strong>3D Map Mode:</strong>
+          <select id="tr-mode" style="margin-left:4px;padding:4px 8px;border:1px solid #d6d3d1;border-radius:6px;">
+            <option value="slope">CN Lifespan Slope (50+ y, &Delta;/decade)</option>
+            <option value="group_z" selected>Clinical Group Mean Normative z</option>
+            <option value="contrast">Along-Tract Contrast (&minus;log10 p)</option>
+            <option value="asym">Hemispheric Asymmetry AI_s (31 pairs)</option>
+          </select>
+        </label>
+        <label><strong>Metric:</strong>
+          <select id="tr-metric" style="margin-left:4px;padding:4px 8px;border:1px solid #d6d3d1;border-radius:6px;">
+            <option value="fw" selected>FW (Free Water)</option>
+            <option value="fat">FA_t (Tissue FA)</option>
+            <option value="rdt">RD_t (Tissue RD)</option>
+            <option value="fa_dti">FA_DTI (Uncorrected)</option>
+          </select>
+        </label>
+        <label id="tr-group-wrap"><strong>Group:</strong>
+          <select id="tr-group" style="margin-left:4px;padding:4px 8px;border:1px solid #d6d3d1;border-radius:6px;"></select>
+        </label>
+        <label id="tr-contrast-wrap" style="display:none;"><strong>Contrast:</strong>
+          <select id="tr-contrast" style="margin-left:4px;padding:4px 8px;border:1px solid #d6d3d1;border-radius:6px;">
+            <option value="Dementia_vs_CN">Dementia vs CN</option>
+            <option value="MCI_vs_CN">MCI vs CN</option>
+            <option value="CN_Age">CN Lifespan Age</option>
+            <option value="SHIVA_ext_vs_min">SHIVA cSVD Extensive vs Minimal</option>
+            <option value="SHIVA_WMH">SHIVA WMH Volume (log)</option>
+          </select>
+        </label>
+        <label><strong>Selected Tract:</strong>
+          <select id="tr-select" style="margin-left:4px;padding:4px 8px;border:1px solid #d6d3d1;border-radius:6px;"></select>
+        </label>
+        <label><strong>Node:</strong> <span id="tr-node-lbl">50</span>
+          <input type="range" id="tr-node" min="1" max="100" value="50" style="width:90px;vertical-align:middle;">
+        </label>
+        <label><strong>Sex:</strong>
+          <select id="tr-sex" style="margin-left:4px;padding:4px 8px;border:1px solid #d6d3d1;border-radius:6px;">
+            <option value="0">Female</option>
+            <option value="1">Male</option>
+          </select>
+        </label>
+      </div>
+    </div>
+
+    <div class="grid-2" style="margin-bottom:14px;">
+      <div class="card">
+        <div class="card-header"><div><h2 class="card-title">3D Symmetric 72-Tract Atlas (Click Any Node)</h2><p class="card-sub">Highlighted thick tube = active selected tract. Hover any segment for exact tract, node (1&ndash;100), and value.</p></div></div>
+        <div id="plot-tr-3d" style="height:440px;"></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div><h2 class="card-title" id="tr-curve-title">HBR-SHASHo Lifespan Centiles (18&ndash;95 y)</h2><p class="card-sub">Ribbons: <strong>1st&ndash;99th</strong> (outer), <strong>5th&ndash;95th</strong> (mid), <strong>10th&ndash;90th</strong> (inner), and <strong>50th</strong> median (no quartiles).</p></div></div>
+        <div id="plot-tr-centile" style="height:210px;"></div>
+        <div id="plot-tr-profile" style="height:225px;margin-top:4px;"></div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header"><div><h2 class="card-title">Harmonization Benchmark (4 Pipelines + SVM Site Test)</h2><p class="card-sub">MCI vs CN significant tracts (of 72, q<sub>FDR</sub> &lt; 0.05) &amp; out-of-fold SVM protocol predictability.</p></div></div>
+        <div id="plot-tr-bench" style="height:290px;"></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div><h2 class="card-title">Cumulative Protocol QQ-Plot (Dementia vs CN)</h2><p class="card-sub">Monotonic discovery gain across 6,480 core tract nodes as acquisition protocols are pooled.</p></div></div>
+        <div id="plot-tr-qq" style="height:290px;"></div>
+      </div>
+    </div>
+  </section>
+
   <div class="disclaimer">
-    <strong>Research Use Only &amp; Privacy Notice:</strong> FreeWater Brain Charts (v0.1 Preliminary) is an open academic research tool developed at GIN/IMN (University of Bordeaux &amp; CHU Bordeaux) for methodological review by the study team (Ami Tsuchida, Michel Thiebaut de Schotten, Nicolas Borderies, Mohammad Hadi Aarabi). It is not a certified medical device. Zero individual participant records, IDs, or DUA-restricted scans are embedded in this application &mdash; all visualizations derive strictly from aggregate quantile models, statistical summaries, and group-averaged (N &ge; 25) MNI152 atlases.
+    <strong>Research Use Only &amp; Privacy Notice:</strong> FreeWater Brain Charts (v0.2 (4,211 Scans · 72×100 Tractometry)) is an open academic research tool developed at GIN/IMN (University of Bordeaux &amp; CHU Bordeaux) for methodological review by the study team (Ami Tsuchida, Michel Thiebaut de Schotten, Nicolas Borderies, Mohammad Hadi Aarabi). It is not a certified medical device. Zero individual participant records, IDs, or DUA-restricted scans are embedded in this application &mdash; all visualizations derive strictly from aggregate quantile models, statistical summaries, and group-averaged (N &ge; 5) MNI152 atlases.
   </div>
 </main>
 
@@ -900,6 +979,7 @@ function setupNav() {
       setTimeout(() => {
         window.dispatchEvent(new Event('resize'));
         if (v === 'brain') drawBrainSlices();
+        if (v === 'tractometry') initTractometryTab();
       }, 40);
     });
   });
@@ -1949,6 +2029,260 @@ function renderClinicalValidationPlots() {
       <tbody>${trs}</tbody>
     </table>
   `;
+}
+
+
+// ==================== TRACTOMETRY (72 x 100) v0.2 ====================
+let TR_DATA = null;
+let TR_LOADING = false;
+let TR_STATE = { mode: 'group_z', metric: 'fw', group: 'Dementia', contrast: 'Dementia_vs_CN', tractIdx: 0, node: 50, sex: 0 };
+
+async function initTractometryTab() {
+  if (TR_DATA) { renderTractometryAll(); return; }
+  if (TR_LOADING) return;
+  TR_LOADING = true;
+  const st = document.getElementById('tr-load-status');
+  st.textContent = 'Downloading 72×100 atlas (~2 MB gzip)...';
+  try {
+    const resp = await fetch('data/normative_tractometry_v2.json.gz?v=' + Date.now());
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const buf = new Uint8Array(await resp.arrayBuffer());
+    const txt = pako.ungzip(buf, { to: 'string' });
+    TR_DATA = JSON.parse(txt);
+    st.textContent = `Loaded: ${TR_DATA.n_total_scans.toLocaleString()} scans · ${TR_DATA.n_train_cn.toLocaleString()} CN (${TR_DATA.n_train_protocols} protocols)`;
+
+    // Populate tract dropdown
+    const tSel = document.getElementById('tr-select');
+    tSel.innerHTML = TR_DATA.tract_names.map((t, i) => `<option value="${i}">${t} (${TR_DATA.tract_families[i]})</option>`).join('');
+    const defIdx = TR_DATA.tract_names.indexOf('IFO_left');
+    TR_STATE.tractIdx = defIdx >= 0 ? defIdx : 0;
+    tSel.value = TR_STATE.tractIdx;
+
+    // Populate group dropdown (all bins already n >= 5)
+    const gSel = document.getElementById('tr-group');
+    const gOrder = ['Dementia', 'MCI', 'cSVD_extensive', 'cSVD_minimal', 'PD', 'Prodromal', 'Epilepsy', 'Tumor_or_focal', 'CN'];
+    const grps = gOrder.filter(g => TR_DATA.group_n[g] >= 5);
+    gSel.innerHTML = grps.map(g => `<option value="${g}">${g.replace(/_/g,' ')} (n=${TR_DATA.group_n[g]})</option>`).join('');
+    TR_STATE.group = grps.includes('Dementia') ? 'Dementia' : grps[0];
+    gSel.value = TR_STATE.group;
+
+    // Wire events
+    document.getElementById('tr-mode').onchange = e => {
+      TR_STATE.mode = e.target.value;
+      document.getElementById('tr-group-wrap').style.display = TR_STATE.mode === 'group_z' ? '' : 'none';
+      document.getElementById('tr-contrast-wrap').style.display = TR_STATE.mode === 'contrast' ? '' : 'none';
+      renderTractometry3D(); renderTractometryProfile();
+    };
+    document.getElementById('tr-metric').onchange = e => { TR_STATE.metric = e.target.value; renderTractometryAll(); };
+    document.getElementById('tr-group').onchange = e => { TR_STATE.group = e.target.value; renderTractometry3D(); renderTractometryProfile(); };
+    document.getElementById('tr-contrast').onchange = e => { TR_STATE.contrast = e.target.value; renderTractometry3D(); renderTractometryProfile(); };
+    tSel.onchange = e => { TR_STATE.tractIdx = +e.target.value; renderTractometry3D(); renderTractometryCentile(); renderTractometryProfile(); };
+    document.getElementById('tr-node').oninput = e => {
+      TR_STATE.node = +e.target.value;
+      document.getElementById('tr-node-lbl').textContent = TR_STATE.node;
+      renderTractometryCentile();
+    };
+    document.getElementById('tr-sex').onchange = e => { TR_STATE.sex = +e.target.value; renderTractometryCentile(); };
+
+    renderTractometryAll();
+    renderTractometryBenchmarks();
+  } catch (err) {
+    st.innerHTML = `<span style="color:#be123c;">Error: ${err.message}</span>`;
+    TR_LOADING = false;
+  }
+}
+
+function trColorDiv(v, vmax) {
+  const t = Math.max(-1, Math.min(1, v / vmax));
+  if (t >= 0) {
+    const r = 240 + Math.round(15 * t), g = Math.round(236 * (1 - t) + 55 * t), b = Math.round(228 * (1 - t) + 30 * t);
+    return `rgb(${r},${g},${b})`;
+  } else {
+    const u = -t;
+    const r = Math.round(240 * (1 - u) + 29 * u), g = Math.round(236 * (1 - u) + 78 * u), b = Math.round(228 * (1 - u) + 216 * u);
+    return `rgb(${r},${g},${b})`;
+  }
+}
+
+function renderTractometry3D() {
+  if (!TR_DATA) return;
+  const { mode, metric, group, contrast, tractIdx } = TR_STATE;
+  const m2 = metric === 'fat' ? 1 : 0;
+  const m4 = Math.max(0, TR_DATA.metric_names_4.indexOf(metric));
+  const C = TR_DATA.centroids_100;
+  const xs=[], ys=[], zs=[], cs=[], tx=[], cd=[];
+  const sxs=[], sys=[], szs=[], scs=[], stx=[];
+
+  // Build quick asymmetry map
+  const aiMap = {};
+  if (mode === 'asym') {
+    TR_DATA.asymmetry.pair_names.forEach((p, i) => { aiMap[p] = i; });
+  }
+
+  for (let t = 0; t < 72; t++) {
+    const tname = TR_DATA.tract_names[t];
+    const isSel = (t === tractIdx);
+    const step = isSel ? 1 : 2;
+    let vals = null, vmax = 2.0, unit = '';
+    if (mode === 'slope') {
+      vals = TR_DATA.cn_slope_50plus[t][m2]; vmax = m2 === 0 ? 0.04 : 0.025; unit = '/dec';
+    } else if (mode === 'group_z') {
+      vals = TR_DATA.group_mean_z_4[group][t][m4]; vmax = 1.8; unit = ' z';
+    } else if (mode === 'contrast') {
+      const ct = TR_DATA.contrasts[contrast];
+      vals = ct.neglog10p[t][m4].map((nlp, i) => ct.sig_global[t][m4][i] ? Math.sign(ct.beta[t][m4][i] || 1) * nlp : 0);
+      vmax = contrast === 'CN_Age' ? 20 : 10; unit = ' ±log10p';
+    } else if (mode === 'asym') {
+      const base = tname.replace(/_(left|right)$/, '');
+      if (base in aiMap) {
+        const sgn = tname.endsWith('_left') ? 1 : -1;
+        vals = TR_DATA.asymmetry.cn_mean_ai_2[aiMap[base]][m2].map(v => v * sgn);
+      } else {
+        vals = new Array(100).fill(0);
+      }
+      vmax = 0.25; unit = ' AI';
+    }
+    for (let s = 0; s < 100; s += step) {
+      const p = C[t][s], v = vals[s] || 0;
+      const col = (mode === 'contrast' && v === 0) ? 'rgba(180,175,168,0.28)' : trColorDiv(v, vmax);
+      const label = `<b>${tname}</b> · node ${s+1}<br>${v.toFixed(3)}${unit}`;
+      if (isSel) { sxs.push(p[0]); sys.push(p[1]); szs.push(p[2]); scs.push(col); stx.push(label); }
+      else { xs.push(p[0]); ys.push(p[1]); zs.push(p[2]); cs.push(col); tx.push(label); cd.push([t, s+1]); }
+    }
+    if (!isSel) { xs.push(null); ys.push(null); zs.push(null); cs.push('rgba(0,0,0,0)'); tx.push(''); cd.push([-1, 0]); }
+  }
+  const traces = [
+    { type: 'scatter3d', mode: 'lines', x: xs, y: ys, z: zs, text: tx, customdata: cd, hoverinfo: 'text',
+      line: { color: cs, width: 2.6 }, opacity: 0.72, name: 'Other tracts' },
+    { type: 'scatter3d', mode: 'lines+markers', x: sxs, y: sys, z: szs, text: stx, hoverinfo: 'text',
+      line: { color: scs, width: 9 }, marker: { size: 3.5, color: scs, line: { color: '#111', width: 0.6 } },
+      customdata: sxs.map((_, i) => [tractIdx, i+1]), name: TR_DATA.tract_names[tractIdx] }
+  ];
+  const el = document.getElementById('plot-tr-3d');
+  Plotly.react(el, traces, {
+    margin: { l: 0, r: 0, t: 0, b: 0 }, paper_bgcolor: '#fafaf9', showlegend: false,
+    scene: { xaxis: { visible: false }, yaxis: { visible: false }, zaxis: { visible: false }, aspectmode: 'data', bgcolor: '#f5f5f4',
+             camera: { eye: { x: 1.45, y: 0.9, z: 0.55 } } }
+  }, { responsive: true, displayModeBar: false });
+  if (!el._trClickBound) {
+    el._trClickBound = true;
+    el.on('plotly_click', ev => {
+      const pt = ev.points && ev.points[0];
+      if (!pt || !pt.customdata || pt.customdata[0] < 0) return;
+      TR_STATE.tractIdx = pt.customdata[0];
+      TR_STATE.node = pt.customdata[1];
+      document.getElementById('tr-select').value = TR_STATE.tractIdx;
+      document.getElementById('tr-node').value = TR_STATE.node;
+      document.getElementById('tr-node-lbl').textContent = TR_STATE.node;
+      renderTractometry3D(); renderTractometryCentile(); renderTractometryProfile();
+    });
+  }
+}
+
+function renderTractometryCentile() {
+  if (!TR_DATA) return;
+  const { tractIdx, node, metric, sex } = TR_STATE;
+  const tname = TR_DATA.tract_names[tractIdx];
+  const useNode = (metric === 'fw' || metric === 'fat');
+  let ages, mat, subtitle;
+  if (useNode) {
+    const m2 = metric === 'fat' ? 1 : 0;
+    const ni = Math.min(49, Math.floor((node - 1) / TR_DATA.node_curve_step));
+    ages = TR_DATA.age_grid_node;
+    mat = TR_DATA.node_curves_fw_fat[tractIdx][m2][ni][sex]; // (21, 7)
+    subtitle = `${tname} · Node ${node} · ${metric.toUpperCase()} (${sex ? 'Male' : 'Female'})`;
+  } else {
+    const m6 = TR_DATA.metric_names_all.indexOf(metric);
+    ages = TR_DATA.age_grid_tm;
+    mat = TR_DATA.tmean_curves[tractIdx][m6][sex]; // (39, 7)
+    subtitle = `${tname} · Tract Mean · ${metric.toUpperCase()} (${sex ? 'Male' : 'Female'})`;
+  }
+  document.getElementById('tr-curve-title').textContent = `HBR-SHASHo Centiles — ${subtitle}`;
+  const col = c => mat.map(r => r[c] < 0 ? null : r[c]);
+  const band = (lo, hi, fill, name) => [
+    { x: ages, y: col(lo), mode: 'lines', line: { width: 0 }, showlegend: false, hoverinfo: 'skip' },
+    { x: ages, y: col(hi), mode: 'lines', line: { width: 0 }, fill: 'tonexty', fillcolor: fill, name, hoverinfo: 'skip' }
+  ];
+  const baseCol = metric === 'fat' ? ['rgba(37,99,235,0.10)', 'rgba(37,99,235,0.18)', 'rgba(37,99,235,0.28)', '#1d4ed8']
+                                   : ['rgba(234,88,12,0.10)', 'rgba(234,88,12,0.18)', 'rgba(234,88,12,0.28)', '#c2410c'];
+  const traces = [
+    ...band(0, 6, baseCol[0], '1st–99th'),
+    ...band(1, 5, baseCol[1], '5th–95th'),
+    ...band(2, 4, baseCol[2], '10th–90th'),
+    { x: ages, y: col(3), mode: 'lines', line: { color: baseCol[3], width: 2.5 }, name: '50th (median)' },
+    { x: ages, y: col(5), mode: 'lines', line: { color: baseCol[3], width: 1, dash: 'dot' }, showlegend: false, name: '95th' },
+    { x: ages, y: col(1), mode: 'lines', line: { color: baseCol[3], width: 1, dash: 'dot' }, showlegend: false, name: '5th' },
+  ];
+  Plotly.react('plot-tr-centile', traces, {
+    margin: { l: 46, r: 12, t: 8, b: 30 }, paper_bgcolor: 'transparent', plot_bgcolor: '#fff',
+    xaxis: { title: 'Age (y)', gridcolor: '#eeeae2', range: [18, 95] },
+    yaxis: { title: metric.toUpperCase(), gridcolor: '#eeeae2' },
+    legend: { orientation: 'h', y: 1.18, x: 0, font: { size: 10 } }
+  }, { responsive: true, displayModeBar: false });
+}
+
+function renderTractometryProfile() {
+  if (!TR_DATA) return;
+  const { tractIdx, metric, contrast, group } = TR_STATE;
+  const m4 = Math.max(0, TR_DATA.metric_names_4.indexOf(metric));
+  const nodes = Array.from({ length: 100 }, (_, i) => i + 1);
+  const ct = TR_DATA.contrasts[contrast];
+  const nlp = ct.neglog10p[tractIdx][m4];
+  const beta = ct.beta[tractIdx][m4];
+  const sig = ct.sig_global[tractIdx][m4];
+  const barCols = sig.map(s => s ? 'rgba(59,130,246,0.82)' : 'rgba(148,163,184,0.35)');
+  const traces = [
+    { x: nodes, y: nlp, type: 'bar', marker: { color: barCols }, name: `−log10(p) ${contrast} (blue=global FDR)` },
+    { x: nodes, y: beta, type: 'scatter', mode: 'lines', yaxis: 'y2', line: { color: '#7c3aed', width: 2 }, name: 'Std β' },
+    { x: [TR_STATE.node, TR_STATE.node], y: [0, Math.max(3, ...nlp)], type: 'scatter', mode: 'lines', line: { color: '#dc2626', width: 1.5, dash: 'dash' }, name: `Node ${TR_STATE.node}` }
+  ];
+  Plotly.react('plot-tr-profile', traces, {
+    margin: { l: 46, r: 44, t: 18, b: 34 }, paper_bgcolor: 'transparent', plot_bgcolor: '#fff',
+    xaxis: { title: `${TR_DATA.tract_names[tractIdx]} Node (1 → 100)`, range: [1, 100] },
+    yaxis: { title: '−log10(p)', gridcolor: '#eeeae2' },
+    yaxis2: { title: 'Std β', overlaying: 'y', side: 'right', showgrid: false, titlefont: { color: '#7c3aed' }, tickfont: { color: '#7c3aed' } },
+    legend: { orientation: 'h', y: 1.22, x: 0, font: { size: 9.5 } },
+    bargap: 0.05
+  }, { responsive: true, displayModeBar: false });
+}
+
+function renderTractometryBenchmarks() {
+  if (!TR_DATA) return;
+  const rows = TR_DATA.benchmark_4method.filter(r => r.contrast === 'MCI_vs_CN');
+  const mets = ['fw', 'fat', 'mdt', 'rdt', 'adt', 'fa_dti'];
+  const meths = ['OLS', 'LMM', 'ComBat_OLS', 'ComBat_LMM'];
+  const cols = ['#94a3b8', '#60a5fa', '#f59e0b', '#16a34a'];
+  const traces = meths.map((me, i) => ({
+    x: mets.map(m => m.toUpperCase()),
+    y: mets.map(m => (rows.find(r => r.metric === m && r.method === me) || { n_sig: 0 }).n_sig),
+    name: me.replace('_', '→'), type: 'bar', marker: { color: cols[i] }
+  }));
+  Plotly.react('plot-tr-bench', traces, {
+    barmode: 'group', margin: { l: 46, r: 12, t: 12, b: 38 }, paper_bgcolor: 'transparent', plot_bgcolor: '#fff',
+    yaxis: { title: 'Sig. Tracts (of 72)', gridcolor: '#eeeae2' },
+    legend: { orientation: 'h', y: 1.15, x: 0, font: { size: 10 } }
+  }, { responsive: true, displayModeBar: false });
+
+  // QQ plot
+  const exp = TR_DATA.qq_expected;
+  const dsteps = Object.keys(TR_DATA.qq_dem_vs_cn.steps).sort((a, b) => +a - +b);
+  const qcols = ['#cbd5e1', '#93c5fd', '#60a5fa', '#3b82f6', '#1d4ed8', '#1e3a8a', '#0f172a'];
+  const qtr = dsteps.map((sk, i) => ({
+    x: exp, y: TR_DATA.qq_dem_vs_cn.steps[sk].fw, mode: 'lines',
+    line: { color: qcols[Math.min(i, qcols.length - 1)], width: 2 },
+    name: `${sk} prot (n=${TR_DATA.qq_dem_vs_cn.steps[sk].n})`
+  }));
+  qtr.push({ x: [0, Math.max(...exp)], y: [0, Math.max(...exp)], mode: 'lines', line: { color: '#64748b', dash: 'dash', width: 1 }, name: 'Null' });
+  Plotly.react('plot-tr-qq', qtr, {
+    margin: { l: 46, r: 12, t: 12, b: 38 }, paper_bgcolor: 'transparent', plot_bgcolor: '#fff',
+    xaxis: { title: 'Expected −log10(p)', gridcolor: '#eeeae2' },
+    yaxis: { title: 'Observed −log10(p) [FW]', gridcolor: '#eeeae2' },
+    legend: { orientation: 'h', y: 1.18, x: 0, font: { size: 9.5 } }
+  }, { responsive: true, displayModeBar: false });
+}
+
+function renderTractometryAll() {
+  renderTractometry3D(); renderTractometryCentile(); renderTractometryProfile();
 }
 
 init();
