@@ -1,0 +1,17 @@
+# Verified Python dependencies for FreeWater Brain Charts analysis pipelines
+# Executed on Python 3.10.18 (MNI Stage 1-2 / ComBat-GAM), 3.11.15 (NCS charts), and 3.11.3 (Tractometry)
+
+numpy>=2.2.6
+scipy>=1.15.3
+pandas>=2.3.3
+scikit-learn>=1.7.2
+statsmodels>=0.15.0
+dipy>=1.11.0
+nibabel>=5.3.3
+h5py>=3.16.0
+joblib>=1.5.3
+matplotlib>=3.11.0
+pillow>=10.0.0
+# Optional GPU dependencies for TractSeg 72-bundle segmentation (step01a_tractseg_gpu.py):
+# torch>=2.7.1
+# TractSeg==2.10

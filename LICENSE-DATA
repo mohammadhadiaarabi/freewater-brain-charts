@@ -1,0 +1,28 @@
+Creative Commons Attribution 4.0 International (CC BY 4.0)
+
+Copyright (c) 2026 Mohammad Hadi Aarabi, Ami Tsuchida, and FreeWater Brain Charts Contributors
+(Groupe d'Imagerie Neurofonctionnelle, Institut des Maladies Neurodégénératives, UMR 5293,
+University of Bordeaux / CNRS / CEA / CHU Bordeaux, Vascular Brain Health Institute)
+
+Scope: This license applies strictly to the aggregate, group-level normative
+reference models, statistical summaries, and template meshes distributed in
+the `data/` directory of this repository (`atlas_3d_mesh_72.json.gz`,
+`brain_viewer_slices.json`, `normative_app_data.json`, and
+`normative_tractometry_v2.json.gz`).
+
+Zero individual participant records, participant identifiers, or restricted
+cohort data are included in this repository. Access to individual-level scans
+from contributing studies remains governed exclusively by each originating
+study's institutional ethics approval and Data Use Agreement (DUA).
+
+Under CC BY 4.0, you are free to:
+  - Share: copy and redistribute the aggregate reference materials in any medium or format.
+  - Adapt: remix, transform, and build upon the aggregate reference materials for any purpose.
+
+Under the following terms:
+  - Attribution: You must give appropriate credit, provide a link to the license,
+    and indicate if changes were made.
+  - No additional restrictions: You may not apply legal terms or technological
+    measures that legally restrict others from doing anything the license permits.
+
+Full legal text: https://creativecommons.org/licenses/by/4.0/legalcode
