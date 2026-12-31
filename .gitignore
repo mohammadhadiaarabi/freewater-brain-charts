@@ -10,3 +10,5 @@ figures/
 *.nii.gz
 *.h5
 *.npz
+
+!code/04_figures/inputs/*.npz

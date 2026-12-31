@@ -1,0 +1,268 @@
+{
+ "_note": "Group-level values behind Supplementary Figures 3 and 5. Rows are drawn in this order; null leaves a gap or means not available.",
+ "figS3a": {
+  "columns": [
+   "number of groups",
+   "silhouette width"
+  ],
+  "source": "Supplementary Note 5",
+  "rows": [
+   [
+    2,
+    0.1383
+   ],
+   [
+    3,
+    0.1141
+   ],
+   [
+    4,
+    0.0775
+   ],
+   [
+    5,
+    0.0685
+   ],
+   [
+    6,
+    0.0622
+   ]
+  ]
+ },
+ "figS3b": {
+  "columns": [
+   "number of groups",
+   "gap statistic",
+   "standard error"
+  ],
+  "rows": [
+   [
+    1,
+    1.4251,
+    0.0116
+   ],
+   [
+    2,
+    1.3856,
+    0.0222
+   ],
+   [
+    3,
+    1.3749,
+    0.0168
+   ],
+   [
+    4,
+    1.3442,
+    0.0158
+   ],
+   [
+    5,
+    1.3428,
+    0.0116
+   ],
+   [
+    6,
+    1.3427,
+    0.0104
+   ]
+  ]
+ },
+ "figS3c": {
+  "columns": [
+   "label",
+   "scans with WMH volume",
+   "p05",
+   "p25",
+   "p50",
+   "p75",
+   "p95"
+  ],
+  "unit": "mL",
+  "rows": [
+   [
+    "Near\ntypical",
+    291,
+    0.39,
+    2.13,
+    5.71,
+    14.78,
+    40.06
+   ],
+   [
+    "High free\nwater",
+    115,
+    1.3,
+    4.06,
+    9.14,
+    16.76,
+    35.1
+   ],
+   [
+    "Both\naltered",
+    187,
+    1.37,
+    8.4,
+    25.16,
+    44.62,
+    94.77
+   ]
+  ]
+ },
+ "figS5a": {
+  "columns": [
+   "label",
+   "partial r, everyone",
+   "n",
+   "partial r, cognitively normal",
+   "n"
+  ],
+  "source": "Supplementary Table 5; blood markers were available only in cognitively normal people",
+  "rows": [
+   [
+    "Dementia severity (CDR)",
+    -0.243,
+    1396,
+    -0.031,
+    857
+   ],
+   [
+    "Montreal Cognitive Assessment",
+    0.251,
+    1374,
+    0.13,
+    763
+   ],
+   [
+    "Executive function",
+    0.239,
+    1346,
+    0.129,
+    835
+   ],
+   [
+    "Language",
+    0.21,
+    1353,
+    0.072,
+    835
+   ],
+   [
+    "Memory",
+    0.178,
+    1356,
+    0.039,
+    839
+   ],
+   null,
+   [
+    "Tau PET",
+    -0.206,
+    659,
+    -0.062,
+    343
+   ],
+   [
+    "Amyloid PET",
+    -0.066,
+    952,
+    0.041,
+    660
+   ],
+   [
+    "Plasma GFAP",
+    null,
+    null,
+    -0.189,
+    215
+   ],
+   [
+    "Plasma NfL",
+    null,
+    null,
+    -0.145,
+    152
+   ],
+   [
+    "Plasma p-tau181",
+    null,
+    null,
+    -0.142,
+    152
+   ]
+  ]
+ },
+ "figS5b_centile": {
+  "columns": [
+   "label",
+   "median pattern score centile",
+   "ci_low",
+   "ci_high"
+  ],
+  "source": "Supplementary Table 14",
+  "rows": [
+   [
+    "Healthy reference",
+    50,
+    48.8,
+    52.1
+   ],
+   [
+    "Mild cognitive impairment",
+    40.1,
+    35.0,
+    45.0
+   ],
+   [
+    "Alzheimer’s disease",
+    23.1,
+    18.6,
+    32.9
+   ],
+   [
+    "Focal epilepsy",
+    28.0,
+    20.6,
+    37.0
+   ],
+   [
+    "Brain tumour",
+    44.4,
+    28.1,
+    52.3
+   ],
+   [
+    "SHIVA controls",
+    47.6,
+    33.8,
+    55.9
+   ],
+   [
+    "Small vessel disease",
+    48.3,
+    42.2,
+    55.6
+   ]
+  ]
+ },
+ "figS5b_effect": {
+  "columns": [
+   "label",
+   "standardized effect",
+   "standard error"
+  ],
+  "n": 1470,
+  "rows": [
+   [
+    "WMH volume",
+    -0.1183,
+    0.0305
+   ],
+   [
+    "PVS volume",
+    0.2767,
+    0.0249
+   ]
+  ]
+ }
+}

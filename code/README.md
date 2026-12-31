@@ -45,8 +45,24 @@ All scripts are parameterized via environment variables (see [`common_paths.py`]
 | `step07_pooled6_wmh_pvs_tract_ols.py` | 6-cohort pooled standardized node-wise OLS for WMH and PVS (`72 × 100` nodes, global BH-FDR) |
 | `step08_tractometry_review_audits.py` | Strictly nested 5-fold 14-protocol site-prediction audits (with 200-permutation null) and Ward stability/gap checks |
 
-### `04_figures/` — Publication Figures
-See [`04_figures/README.md`](04_figures/README.md). The standalone 7-figure plotting script and its strictly aggregate input tables are staged to be added in the next update.
+### `04_figures/` — Reproducible Main & Supplementary Figures
+The **seven main figures** (`make_figures.py`) and **Supplementary Figures 1, 2, 3, and 5** (`make_supplementary_figures.py`; Supplementary Figure 4 consists of screenshots of the live web platform `index.html`) can be reproduced directly from the repository using only the aggregate data in `data/` and `code/04_figures/inputs/` (no individual scan or participant data required).
+
+| Script / File | Purpose |
+|---|---|
+| `make_figures.py` | Reproduces all 7 main manuscript figures (`--figures`, `--out`, `--format`) |
+| `make_supplementary_figures.py` | Reproduces Supplementary Figures 1, 2, 3, and 5 |
+| `figure_library.py` | Shared layout, typography, brain-slice, and surface-rendering utilities |
+| `requirements-figures.txt` | Additional figure-rendering dependencies (`scikit-image`, `cmcrameri`) |
+| `inputs/` | Strictly aggregate group-level tables and MNI152 2-mm prevalence maps (`n ≥ 10` per voxel) |
+
+```bash
+pip install -r code/04_figures/requirements-figures.txt
+python code/04_figures/make_figures.py
+python code/04_figures/make_supplementary_figures.py
+```
+
+See [`04_figures/README.md`](04_figures/README.md) for the figure-by-figure input map and font notes.
 
 ---
 

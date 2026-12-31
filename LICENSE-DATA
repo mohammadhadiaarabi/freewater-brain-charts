@@ -5,10 +5,10 @@ Copyright (c) 2026 Mohammad Hadi Aarabi, Ami Tsuchida, and FreeWater Brain Chart
 University of Bordeaux / CNRS / CEA / CHU Bordeaux, Vascular Brain Health Institute)
 
 Scope: This license applies strictly to the aggregate, group-level normative
-reference models, statistical summaries, and template meshes distributed in
-the `data/` directory of this repository (`atlas_3d_mesh_72.json.gz`,
+reference models, statistical summaries, figure inputs, and template meshes
+distributed in the `data/` directory of this repository (`atlas_3d_mesh_72.json.gz`,
 `brain_viewer_slices.json`, `normative_app_data.json`, and
-`normative_tractometry_v2.json.gz`).
+`normative_tractometry_v2.json.gz`) and the `code/04_figures/inputs/` directory.
 
 Zero individual participant records, participant identifiers, or restricted
 cohort data are included in this repository. Access to individual-level scans

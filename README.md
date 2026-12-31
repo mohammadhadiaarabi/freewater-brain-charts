@@ -1,4 +1,4 @@
-# FreeWater Brain Charts (v0.8.2)
+# FreeWater Brain Charts (v1.0.0)
 
 Interactive lifespan normative brain charts, reproducible analysis pipeline, and multi-scale white-matter explorer for multi-shell **Free Water (`FW`)**, **Free-Water-Corrected Tissue Fractional Anisotropy (`FA_t`)**, and **Voxelwise Topographic Reference Metric (`vTRM-FW`; Alshikho & Brickman, 2026)** spanning ages **15.6–95.5 years** across **21 multi-shell and clinical cohorts** (`4,720` MNI152 scans / `4,683` QC-passing; `3,297` cognitively normal reference scans [`3,249` unique participants], including NACC SCAN & CLARiTI; `4,724` unified along-tract scans; plus external uniform AP-only `PreQual v2.0.0` SHIVA `N = 221`).
 
@@ -7,7 +7,7 @@ Interactive lifespan normative brain charts, reproducible analysis pipeline, and
 ## Repository Contents
 - `index.html` — Static browser-native interactive platform (7 modules, zero server upload).
 - `data/` — Four strictly aggregate, zero-PII reference payloads (`normative_app_data.json`, `brain_viewer_slices.json`, `normative_tractometry_v2.json.gz`, `atlas_3d_mesh_72.json.gz`).
-- `code/` — Complete sanitized Python analysis pipeline (23 modules) covering preprocessing & multi-shell Hoy FWE (`01_preprocessing/`), ComBat-GAM harmonization, 61-target NCS quantile normative modeling, `vTRM-FW`, & sensitivity audits (`02_harmonization_and_charts/`), and 72-bundle × 100-node TractSeg/BundleWarp/Empirical-Bayes SHASHo tractometry (`03_tractometry/`), with `04_figures/` reserved for the updated 7-figure publication plotting script. See [`code/README.md`](code/README.md) and [`code/requirements.txt`](code/requirements.txt) for execution order, environment variables, and verified runtime software versions.
+- `code/` — Complete sanitized Python analysis and figure pipeline covering preprocessing & multi-shell Hoy FWE (`01_preprocessing/`), ComBat-GAM harmonization, 61-target NCS quantile normative modeling, `vTRM-FW`, & sensitivity audits (`02_harmonization_and_charts/`), 72-bundle × 100-node TractSeg/BundleWarp/Empirical-Bayes SHASHo tractometry (`03_tractometry/`), and fully reproducible **seven main figures** (`code/04_figures/make_figures.py`) plus **Supplementary Figures 1, 2, 3, and 5** (`code/04_figures/make_supplementary_figures.py`; Supplementary Figure 4 shows web-platform screenshots). See [`code/README.md`](code/README.md), [`code/04_figures/README.md`](code/04_figures/README.md), [`code/requirements.txt`](code/requirements.txt), and [`code/04_figures/requirements-figures.txt`](code/04_figures/requirements-figures.txt).
 - `LICENSE` & `LICENSE-DATA` — Dual licensing (`MIT` for code; `CC BY 4.0` for aggregate reference data).
 
 ## Interactive Modules (7 Tabs)
@@ -31,7 +31,7 @@ python3 -m http.server 8000
 
 ## Licensing
 - **Code** (`index.html`, `code/**`): [MIT License](LICENSE) *(provisional pending final University of Bordeaux / GIN-IMN confirmation prior to archival Zenodo release)*.
-- **Aggregate Reference Data** (`data/**`): [CC BY 4.0](LICENSE-DATA).
+- **Aggregate Reference & Figure Data** (`data/**`, `code/04_figures/inputs/**`): [CC BY 4.0](LICENSE-DATA).
 
 ## Privacy & Research Notice
 Strictly for academic research use (not a certified medical device). Zero individual participant records, subject IDs, or DUA-restricted data are embedded in this repository — all assets are strictly aggregate normative models, tabular summaries enforcing a minimum bin count of **`N ≥ 5`** (with small cells combined into broader categories such as PPMI `PD 149, other 35 incl. controls` to prevent cell-count reconstruction), and group-averaged 3D MNI152 atlases enforcing **`N ≥ 25`** (actual minimum group map `n = 65`). All single-patient, longitudinal, and batch CSV calculations run exclusively client-side in browser memory with zero server upload.
