@@ -273,20 +273,46 @@ def _t1_axial_grid(z):
     return (X, Y, bg, hh)
 
 
+def _t1_sagittal_grid(x):
+    """Exact 0.5 mm MNI sagittal grid (z=+108..-72 mm, y=-126..+90 mm) and 1 mm MNI152 T1 underlay."""
+    key = f"t1_x{int(round(x))}"
+    if key not in T1_SLICES:
+        raise KeyError(f"MNI152 T1 slice x={x} mm not found in mni152_t1_slices.npz")
+    raw = T1_SLICES[key].astype(float)
+    mask = T1_SLICES[f"mask_x{int(round(x))}"] > 0
+    _, idx = ndi.distance_transform_edt(~mask, return_indices=True)
+    filled = raw[tuple(idx)]
+    ys = np.linspace(-126.0, 90.0, 433)
+    zs = np.linspace(108.0, -72.0, 361)
+    Y, Z = np.meshgrid(ys, zs)
+    j1, k1 = (126.0 + Y, 72.0 + Z)
+    t1 = ndi.map_coordinates(filled, [j1, k1], order=1, mode="nearest")
+    hh = ndi.map_coordinates(mask.astype(float), [j1, k1], order=1, mode="constant", cval=0.0) > 0.5
+    norm = np.clip((t1 - 55.0) / (240.0 - 55.0), 0.0, 1.0)
+    bg = 0.20 + 0.68 * norm
+    return (Y, Z, bg, hh)
+
+
 def map_slice(ax, V, z=None, x=None, y=None, cmap=None, vmin=0, vmax=1, mm=True, bgmax=230, bg="fa"):
     """MNI mm slice, left hemisphere on the left"""
-    if bg == "t1" and z is not None:
-        k = 36 + int(round(z / 2))
-        X, Y, G, hh = _t1_axial_grid(z)
+    if bg == "t1" and (z is not None or x is not None):
+        if z is not None:
+            k = 36 + int(round(z / 2))
+            X, Y, G, hh = _t1_axial_grid(z)
+            sl = V[:, :, k].astype(float)
+            c0, c1 = ((90.0 - X) / 2.0, (126.0 + Y) / 2.0)
+        else:
+            k = 45 - int(round(x / 2))
+            Y, Z, G, hh = _t1_sagittal_grid(x)
+            sl = V[k, :, :].astype(float)
+            c0, c1 = ((126.0 + Y) / 2.0, (72.0 + Z) / 2.0)
         ax.imshow(np.ma.masked_where(~hh, G), cmap="gray", vmin=0, vmax=1, interpolation="bilinear")
-        sl = V[:, :, k].astype(float)
         w = np.isfinite(sl).astype(float)
         num = ndi.gaussian_filter(np.nan_to_num(sl), 0.45)
         den = ndi.gaussian_filter(w, 0.45)
         sm = np.where(den > 0.05, num / np.maximum(den, 1e-06), 0.0)
-        i2, j2 = ((90.0 - X) / 2.0, (126.0 + Y) / 2.0)
-        mk = ndi.map_coordinates(w, [i2, j2], order=1, mode="constant", cval=0.0) > 0.5
-        val = ndi.map_coordinates(sm, [i2, j2], order=1, mode="nearest")
+        mk = ndi.map_coordinates(w, [c0, c1], order=1, mode="constant", cval=0.0) > 0.5
+        val = ndi.map_coordinates(sm, [c0, c1], order=1, mode="nearest")
         ax.imshow(np.ma.masked_where(~(mk & hh), val), cmap=cmap, vmin=vmin, vmax=vmax, interpolation="bilinear")
         yy, xx = np.where(hh)
         ax.set_xlim(xx.min() - 6, xx.max() + 6)

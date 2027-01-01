@@ -45,6 +45,6 @@ In Supplementary Figure 6a, the signal curves are calculated and show no measure
 | `fig7f_native_correlations.csv` | Partial correlations in native space, with and without WMH |
 | `extreme_values_by_tract.csv` | Share of people beyond z = 1.96 and 2.58 in 72 tracts, one scan per person; shares from 1 to 4 people are given as `<5` |
 | `site_adaptation_curve.csv` | Error in centile points by number of local controls in ten left-out sites |
-| `mni152_t1_slices.npz` | Four axial 1 mm slices (`z = -8, 6, 20, 34` mm) and filled intracranial brain masks from the public FSL `MNI152_T1_1mm` template, used as the anatomical underlay for Figure 7a and Supplementary Figure 1 |
+| `mni152_t1_slices.npz` | Five axial (`z = -8, 6, 20, 22, 34` mm) and one sagittal (`x = -26` mm) 1 mm slices and filled intracranial brain masks from the public FSL `MNI152_T1_1mm` template, used as the anatomical underlay for Figure 1c/f, Figure 7a, and Supplementary Figure 1 |
 
 Every summarized group holds at least 43 people. The exception is Figure 4d, whose reliability values come from three small repeatability samples (22, 10 and 8 scan pairs), as published in Supplementary Table 8.

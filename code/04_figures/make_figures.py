@@ -231,8 +231,8 @@ def fig1():
     ):
         V = group_map("CN_70_79", m, VIEWER[r_])
         xx = x + 0.08 + j * 1.24
-        map_slice(sub(xx, y + 0.17, 0.46, 0.54), V, z=22, cmap=cm, vmin=lo, vmax=hi)
-        map_slice(sub(xx + 0.47, y + 0.19, 0.66, 0.5), V, x=-26, cmap=cm, vmin=lo, vmax=hi)
+        map_slice(sub(xx, y + 0.17, 0.46, 0.54), V, z=22, cmap=cm, vmin=lo, vmax=hi, bg="t1")
+        map_slice(sub(xx + 0.47, y + 0.19, 0.66, 0.5), V, x=-26, cmap=cm, vmin=lo, vmax=hi, bg="t1")
         T(xx + 0.57, y + 0.1, nm, 7, fontweight="bold", c=cc)
     # connector c -> d
     y2, h2 = (2.02, 1.72)
@@ -386,6 +386,7 @@ def fig1():
         cmap=plt.cm.Blues,
         vmin=0.05,
         vmax=0.35,
+        bg="t1",
     )
     a = sub(X[4] + 0.68, y3 + 0.46, 0.48, 0.48)
     g = np.array(APP["models"]["fw"]["mni_wm"]["grid_f"])
