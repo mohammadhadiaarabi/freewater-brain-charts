@@ -247,8 +247,48 @@ def draw_tracts(
     ax.axis("off")
 
 
-def map_slice(ax, V, z=None, x=None, y=None, cmap=None, vmin=0, vmax=1, mm=True, bgmax=230):
+def _t1_axial_grid(z):
+    """Exact 0.5 mm MNI axial grid (y=+90..-126 mm, x=-90..+90 mm) and 1 mm MNI152 T1 underlay."""
+    key = f"t1_z{int(round(z))}"
+    if key not in T1_SLICES:
+        raise KeyError(f"MNI152 T1 slice z={z} mm not found in mni152_t1_slices.npz")
+    raw = T1_SLICES[key].astype(float)
+    mask = T1_SLICES[f"mask_z{int(round(z))}"] > 0
+    # Nearest-neighbour fill outside brain mask before resampling to avoid a dark interpolation rim.
+    _, idx = ndi.distance_transform_edt(~mask, return_indices=True)
+    filled = raw[tuple(idx)]
+    xs = np.linspace(-90.0, 90.0, 361)
+    ys = np.linspace(90.0, -126.0, 433)
+    X, Y = np.meshgrid(xs, ys)
+    i1, j1 = (90.0 - X, 126.0 + Y)
+    t1 = ndi.map_coordinates(filled, [i1, j1], order=1, mode="nearest")
+    hh = ndi.map_coordinates(mask.astype(float), [i1, j1], order=1, mode="constant", cval=0.0) > 0.5
+    # Radiological grayscale mapped to [0.20, 0.88] so dark ventricles and light WM stay crisp under overlays.
+    norm = np.clip((t1 - 55.0) / (240.0 - 55.0), 0.0, 1.0)
+    bg = 0.20 + 0.68 * norm
+    return (X, Y, bg, hh)
+
+
+def map_slice(ax, V, z=None, x=None, y=None, cmap=None, vmin=0, vmax=1, mm=True, bgmax=230, bg="fa"):
     """MNI mm slice, left hemisphere on the left"""
+    if bg == "t1" and z is not None:
+        k = 36 + int(round(z / 2))
+        X, Y, G, hh = _t1_axial_grid(z)
+        ax.imshow(np.ma.masked_where(~hh, G), cmap="gray", vmin=0, vmax=1, interpolation="bilinear")
+        sl = V[:, :, k].astype(float)
+        w = np.isfinite(sl).astype(float)
+        num = ndi.gaussian_filter(np.nan_to_num(sl), 0.45)
+        den = ndi.gaussian_filter(w, 0.45)
+        sm = np.where(den > 0.05, num / np.maximum(den, 1e-06), 0.0)
+        i2, j2 = ((90.0 - X) / 2.0, (126.0 + Y) / 2.0)
+        mk = ndi.map_coordinates(w, [i2, j2], order=1, mode="constant", cval=0.0) > 0.5
+        val = ndi.map_coordinates(sm, [i2, j2], order=1, mode="nearest")
+        ax.imshow(np.ma.masked_where(~(mk & hh), val), cmap=cmap, vmin=vmin, vmax=vmax, interpolation="bilinear")
+        yy, xx = np.where(hh)
+        ax.set_xlim(xx.min() - 6, xx.max() + 6)
+        ax.set_ylim(yy.max() + 6, yy.min() - 6)
+        ax.axis("off")
+        return
     if z is not None:
         k = 36 + int(round(z / 2))
         a, g = (V[:, :, k], TEMPLATE[:, :, k])
@@ -400,21 +440,12 @@ def dot_rows(ax, items, c, xl, gap=None, labels=True, ms=20):
 
 
 def prevalence_slice(ax, V, z, vmax=0.5, th=0.04, cmap=plt.cm.magma_r):
-    """Axial slice of a prevalence map at height z in mm; shares below th are not coloured."""
+    """Axial slice of a prevalence map at height z in mm on the 1 mm MNI152 T1 template."""
     k = 36 + int(round(z / 2))
-    f = lambda q: np.flipud(q[::-1].T)
-    a, g = (f(V[:, :, k]).astype(float), f(TEMPLATE[:, :, k]).astype(float))
-    h = ndi.binary_opening(ndi.binary_fill_holes(g > 12))
-    up = lambda q: ndi.zoom(q.astype(float), 4, order=1)
-    hh = up(h) > 0.5
-    ax.imshow(
-        np.ma.masked_where(~hh, up(np.where(h, 0.94 - 0.42 * np.clip(g / 230, 0, 1), 0.94))),
-        cmap="gray",
-        vmin=0,
-        vmax=1,
-        interpolation="bilinear",
-    )
-    b_ = up(a)
+    X, Y, G, hh = _t1_axial_grid(z)
+    ax.imshow(np.ma.masked_where(~hh, G), cmap="gray", vmin=0, vmax=1, interpolation="bilinear")
+    i2, j2 = ((90.0 - X) / 2.0, (126.0 + Y) / 2.0)
+    b_ = ndi.map_coordinates(V[:, :, k].astype(float), [i2, j2], order=1, mode="constant", cval=0.0)
     ax.imshow(np.ma.masked_where((b_ < th) | ~hh, b_), cmap=cmap, vmin=0, vmax=vmax, interpolation="nearest")
     yy, xx = np.where(hh)
     ax.set_xlim(xx.min() - 6, xx.max() + 6)
@@ -474,6 +505,7 @@ def draw_direction_tracts(ax, v, lw=0.45, sel=None, nsl=200, pad=3):
 # ---------------------------------------------------------------- white matter surface
 WM_MASK = decode_volume(VIEWER["wm_mask_u8_b64"]) > 0
 TEMPLATE = decode_volume(VIEWER["bg_fa_u8_b64"])
+T1_SLICES = np.load(INPUTS / "mni152_t1_slices.npz")
 LOBES = decode_volume(VIEWER["lobe_u8_b64"])
 SURFACE_VERTICES, SURFACE_FACES, _, _ = measure.marching_cubes(
     ndi.gaussian_filter(np.pad(WM_MASK, 2).astype(float), 0.8), 0.42, step_size=1

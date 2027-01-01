@@ -45,7 +45,15 @@ def figure_s1():
     for row, (layer, scale, cmap, low, high, name, color) in enumerate(layers):
         for col, group in enumerate(groups):
             volume = group_map(group, layer, VIEWER[scale])
-            map_slice(axes_at(0.68 + col * 0.8, 2.0 - row * 1.62, 0.78, 1.3), volume, z=20, cmap=cmap, vmin=low, vmax=high)
+            map_slice(
+                axes_at(0.68 + col * 0.8, 2.0 - row * 1.62, 0.78, 1.3),
+                volume,
+                z=20,
+                cmap=cmap,
+                vmin=low,
+                vmax=high,
+                bg="t1",
+            )
             if row == 0:
                 x = (0.68 + col * 0.8 + 0.39) / FIG_WIDTH
                 fig.text(x, 3.36 / height, labels[col], ha="center", fontsize=7, fontweight="bold")

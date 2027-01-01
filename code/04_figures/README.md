@@ -19,9 +19,9 @@ Figures are 180 mm wide. Files go to `figures/`, or to `FWBC_FIG_DIR` if it is s
 | 3 | Where white matter changes with age | `data/` |
 | 4 | Robustness and repeatability | `fig4a`, `fig4b` to `fig4d` values |
 | 5 | Clinical groups and external validation | `data/`, `fig5b` to `fig5d` values |
-| 6 | White matter hyperintensities (WMH) and perivascular spaces (PVS) | `data/`, `fig6a` to `fig6f` |
+| 6 | White matter hyperintensities (WMH) and perivascular spaces (PVS) | `data/`, `fig6a` to `fig6f`, `mni152_t1_slices.npz` |
 | 7 | Single-shell and multi-shell estimates | `data/`, `fig7b` and `fig7c` values |
-| S1 | Average maps by age group | `data/` |
+| S1 | Average maps by age group | `data/`, `mni152_t1_slices.npz` |
 | S2 | Surface maps of clinical groups | `data/` |
 | S3 | Exploratory clustering | `supplementary_figure_values.json` |
 | S5 | Biomarkers and the pattern score | `supplementary_figure_values.json` |
@@ -40,5 +40,6 @@ In Figure 1, the signal curves, the aligned state after harmonization and the po
 | `fig6d_tract_effects.csv` | Standardized effects of log WMH and PVS volume at 100 points of 72 tracts, adjusted for each other, age, sex and protocol (1,463 scans) |
 | `fig6e_adjusted_bins.csv` | Means of 20 equal groups of scans after adjustment |
 | `fig6f_native_correlations.csv` | Partial correlations in native space, with and without WMH |
+| `mni152_t1_slices.npz` | Four axial 1 mm slices (`z = -8, 6, 20, 34` mm) and filled intracranial brain masks from the public FSL `MNI152_T1_1mm` template, used as the anatomical underlay for Figure 6a and Supplementary Figure 1 |
 
 Every summarized group holds at least 43 people. The exception is Figure 4d, whose reliability values come from three small repeatability samples (22, 10 and 8 scan pairs), as published in Supplementary Table 8.
