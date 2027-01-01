@@ -44,14 +44,15 @@ All scripts are parameterized via environment variables (see [`common_paths.py`]
 | `step06_eb_adaptation_and_webapp_export.py` | Empirical-Bayes control-anchored site adaptation, diffuse-disease continuum analysis, strict `N ≥ 5` / zero-PII verification, and `data/normative_tractometry_v2.json.gz` export |
 | `step07_pooled6_wmh_pvs_tract_ols.py` | 6-cohort pooled standardized node-wise OLS for WMH and PVS (`72 × 100` nodes, global BH-FDR) |
 | `step08_tractometry_review_audits.py` | Strictly nested 5-fold 14-protocol site-prediction audits (with 200-permutation null) and Ward stability/gap checks |
+| `step09_pattern_tests.py` | Compares tract patterns of ageing with disease, WMH and PVS (Spearman, spatial null test; group-level maps only) |
 
 ### `04_figures/` — Reproducible Main & Supplementary Figures
-The **seven main figures** (`make_figures.py`) and **Supplementary Figures 1, 2, 3, and 5** (`make_supplementary_figures.py`; Supplementary Figure 4 consists of screenshots of the live web platform `index.html`) can be reproduced directly from the repository using only the aggregate data in `data/` and `code/04_figures/inputs/` (no individual scan or participant data required).
+The **seven main figures** (`make_figures.py`) and **Supplementary Figures 1, 2, 3, 5, 6, and 7** (`make_supplementary_figures.py`; Supplementary Figure 4 consists of screenshots of the live web platform `index.html`) can be reproduced directly from the repository using only the aggregate data in `data/` and `code/04_figures/inputs/` (no individual scan or participant data required).
 
 | Script / File | Purpose |
 |---|---|
 | `make_figures.py` | Reproduces all 7 main manuscript figures (`--figures`, `--out`, `--format`) |
-| `make_supplementary_figures.py` | Reproduces Supplementary Figures 1, 2, 3, and 5 |
+| `make_supplementary_figures.py` | Reproduces Supplementary Figures 1, 2, 3, 5, 6, and 7 |
 | `figure_library.py` | Shared layout, typography, brain-slice, and surface-rendering utilities |
 | `requirements-figures.txt` | Additional figure-rendering dependencies (`scikit-image`, `cmcrameri`) |
 | `inputs/` | Strictly aggregate group-level tables and MNI152 2-mm prevalence maps (`n ≥ 10` per voxel) |

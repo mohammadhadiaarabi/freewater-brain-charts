@@ -14,7 +14,7 @@ from pathlib import Path
 import cmcrameri.cm as cmc
 import matplotlib.pyplot as plt
 import numpy as np
-from matplotlib.colors import to_rgb
+from matplotlib.colors import ListedColormap, to_rgb
 from matplotlib.path import Path as MplPath
 from matplotlib.patches import Circle, FancyBboxPatch, PathPatch, Polygon, Rectangle
 
@@ -24,6 +24,7 @@ from figure_library import (
     APP,
     BINS,
     COHORT_NAMES,
+    CONTRASTS,
     DECADE_PROFILES,
     DIVERGING,
     FAT_COLOR,
@@ -36,6 +37,8 @@ from figure_library import (
     MODELS,
     NATIVE,
     PATTERN_COLOR,
+    PATTERN_MAPS,
+    PATTERN_TESTS,
     PREVALENCE,
     PVS_COLOR,
     RED,
@@ -64,6 +67,11 @@ from figure_library import (
     sex_average,
 )
 from common_paths import FIG_DIR
+
+
+def median_curve(metric, region):
+    """Fitted median by age, averaged over women and men."""
+    return sex_average(metric, region)[3]  # rows: 5th, 10th, 25th, 50th, 75th, 90th, 95th centile
 
 
 def fig1():
@@ -869,6 +877,238 @@ def fig5():
 
 
 def fig6():
+    """Fluid or tissue: how the tract patterns of ageing, disease and vascular markers compare."""
+    H = 7.75
+    fig, R, L = new_figure(H)
+    old, young = DECADE_PROFILES["80+"], DECADE_PROFILES["18-29"]
+    change = 100 * (old - young) / young
+    maps = PATTERN_MAPS
+    tests = PATTERN_TESTS[PATTERN_TESTS["ageing_map"] == "80+ vs 18-29"]
+
+    # a fluid against tissue
+    L("a", 0.05, 7.5)
+    ax = R(0.52, 5.48, 2.3, 1.95)
+    x, y = maps["ageing_free_water"], maps["ageing_anisotropy"]
+    ax.axhline(0, color="#999", lw=0.6)
+    kinds = (
+        ("Association", ("AF", "CG", "FX", "IFO", "ILF", "MLF", "SLF", "UF"), "D", "#F2B632", 15),
+        ("Commissural", ("CA", "CC"), "^", "#8E5AA8", 21),
+        ("Cerebellar", ("ICP", "MCP", "SCP"), "s", "#FFFFFF", 16),
+        ("Projection", ("ATR", "CST", "FPT", "OR", "POPT", "ST", "STR", "T"), "o", "#39404E", 16),
+    )
+    for name, stems, marker, color, size in kinds:
+        keep = [t for t in x.index if t.split("_")[0] in stems]
+        ax.scatter(x[keep], y[keep], s=size, marker=marker, fc=color, ec=INK, lw=0.5, label=name, zorder=3)
+    # named: the three highest and the three lowest tracts on each axis
+    names = {
+        "MCP": ("MCP", 0, 7, "center"),
+        "SCP": ("SCP", 0, 7, "center"),
+        "ICP": ("ICP", 0, -8, "center"),
+        "FX": ("Fornix", 5, 0, "left"),
+        "CC_1": ("Rostrum", 5, 0, "left"),
+        "CC_2": ("Genu", 5, 0, "left"),
+        "T_OCC": ("Thalamo-\noccipital", 2, 14, "center"),
+        "OR": ("Optic radiation", 4, -4, "left"),
+        "ST_OCC": ("Striato-\noccipital", 4, -10, "left"),
+        "T_POSTC": ("Thalamo-postcentral", 0, 8, "center"),
+        "T_PAR": ("Thalamo-parietal", 5, 1, "left"),
+    }
+    extreme = set().union(*(set(v.nlargest(3).index) | set(v.nsmallest(3).index) for v in (x, y)))
+    assert extreme == set(names), extreme
+    for t, (name, dx, dy, ha) in names.items():
+        ax.annotate(
+            name, (x[t], y[t]), (dx, dy), textcoords="offset points", fontsize=6.6, ha=ha, va="center", color="#333"
+        )
+    ax.legend(
+        loc="lower left",
+        fontsize=6.6,
+        handletextpad=0.1,
+        labelspacing=0.2,
+        borderaxespad=0.1,
+        borderpad=0.1,
+        frameon=False,
+    )
+    row = tests[tests["comparison"].str.startswith("Free water against")].iloc[0]
+    ax.text(
+        0.98,
+        0.03,
+        f"ρ = {row.rho:.2f}, P = {row.p_spatial:.2f}".replace("-", "−"),
+        transform=ax.transAxes,
+        fontsize=7,
+        ha="right",
+        va="bottom",
+    )
+    ax.set(xlim=(-2, 49), ylim=(-19, 7.5), xticks=[0, 10, 20, 30, 40], yticks=[-15, -10, -5, 0, 5])
+    ax.set_yticklabels(["−15", "−10", "−5", "0", "+5"])
+    ax.set_xlabel("Free water, 80+ versus 18–29 (%)", labelpad=2)
+    ax.set_ylabel("Tissue anisotropy (%)", labelpad=1)
+
+    # b both changes on one brain
+    L("b", 3.02, 7.5)
+    corner = np.array([[to_rgb("#DDE0E6"), to_rgb("#F06A9B")], [to_rgb("#2F8FD8"), to_rgb("#2A1257")]])
+    grid = np.array([[i / 2, j / 2] for i in range(3) for j in range(3)])
+    colors = [
+        (1 - f) * (1 - t) * corner[0, 0]
+        + (1 - f) * t * corner[0, 1]
+        + f * (1 - t) * corner[1, 0]
+        + f * t * corner[1, 1]
+        for f, t in grid
+    ]
+    inner = change[:, :, 5:95]
+    f_cut = np.quantile(inner[:, 0], [1 / 3, 2 / 3])
+    t_cut = np.quantile(-inner[:, 1], [1 / 3, 2 / 3])
+    classes = 3.0 * np.digitize(change[:, 0], f_cut) + np.digitize(-change[:, 1], t_cut)
+    for v, xx, w in (("left", 2.98, 2.1), ("top", 4.98, 1.32)):
+        draw_tracts(R(xx, 5.62, w, 1.85), v, classes, ListedColormap(colors), -0.5, 8.5, lw=0.45, stepped=True)
+    ax = R(6.4, 5.58, 0.64, 0.64)
+    for (f, t), c in zip(grid, colors):
+        ax.add_patch(Rectangle((2 * f, 2 * t), 0.94, 0.94, fc=c, lw=0))
+    ax.set(xlim=(0, 3), ylim=(0, 3), xticks=[], yticks=[])
+    for s in ax.spines.values():
+        s.set_visible(False)
+    ax.set_xlabel("More free water", fontsize=6.6, labelpad=2)
+    ax.set_ylabel("Less anisotropy", fontsize=6.6, labelpad=2)
+
+    # c anisotropy patterns
+    L("c", 0.05, 5.0)
+    svd = CONTRASTS["SHIVA_ext_vs_min"][:, 1]
+    items = [
+        ("Ageing", change[:, 1], 18, "%"),
+        ("Dementia", CONTRASTS["Dementia_vs_CN"][:, 1], 0.2, "β"),
+        ("Small vessel disease", svd, 0.45, "β"),
+        ("WMH volume", TRACT_EFFECTS["wmh_anisotropy"], 0.3, "β"),
+    ]
+    for j, (name, value, lim, unit) in enumerate(items):
+        x0 = 0.1 + j * 1.74
+        fig.text(
+            (x0 + 0.84) / FIG_WIDTH,
+            4.97 / H,
+            name,
+            ha="center",
+            va="center",
+            fontsize=7.5,
+            fontweight="bold",
+            color=INK,
+        )
+        draw_tracts(R(x0, 3.66, 1.66, 1.24), "left", value, DIVERGING, -lim, lim, lw=0.4)
+        colour_bar(
+            fig,
+            [(x0 + 0.42) / FIG_WIDTH, 3.58 / H, 0.84 / FIG_WIDTH, 0.06 / H],
+            DIVERGING,
+            -lim,
+            lim,
+            "Change (%)" if unit == "%" else "Standardized effect (β)",
+            [-lim, 0, lim],
+            fmt=[f"−{lim:g}", "0", f"+{lim:g}"],
+        )
+
+    # d ageing against disease
+    L("d", 0.05, 2.95)
+    for j, (column, name) in enumerate((("dementia", "Dementia"), ("small_vessel_disease", "Small vessel disease"))):
+        ax = R(0.55 + j * 1.5, 0.52, 1.08, 2.1)
+        x, y = maps["ageing_anisotropy"], maps[column + "_anisotropy"]
+        ax.axhline(0, color="#999", lw=0.6)
+        ax.axvline(0, color="#999", lw=0.6)
+        ax.scatter(x, y, s=13, color=FAT_COLOR, lw=0.3, ec="white")
+        row = tests[(tests["comparison"] == name) & (tests["measure"] == "tissue anisotropy")].iloc[0]
+        ax.text(0.04, 0.985, f"ρ = {row.rho:.2f}", transform=ax.transAxes, fontsize=7, ha="left", va="top")
+        ax.set_title(name, fontsize=7, loc="center", pad=3)
+        lo, hi = (-0.25, 0.11) if j == 0 else (-0.33, 0.08)
+        ticks = [-0.2, -0.1, 0] if j == 0 else [-0.3, -0.2, -0.1, 0]
+        ax.set(xlim=(-19, 6), ylim=(lo, hi), xticks=[-15, -5, 5], yticks=ticks)
+        ax.set_yticklabels([f"{t:g}".replace("-", "−") for t in ticks])
+        ax.set_xticklabels(["−15", "−5", "+5"])
+        ax.set_xlabel("Ageing change (%)", labelpad=2)
+        if j == 0:
+            ax.set_ylabel("Effect on anisotropy (β)", labelpad=1)
+
+    # e all comparisons
+    L("e", 3.28, 2.95)
+    ax = R(4.1, 0.52, 1.25, 2.1)
+    order = ["Dementia", "MCI", "Focal epilepsy", "WMH volume", "Small vessel disease", "PVS volume"]
+    for i, name in enumerate(order):
+        for k, (measure, c, mk) in enumerate((("free water", FW_COLOR, "o"), ("tissue anisotropy", FAT_COLOR, "s"))):
+            row = tests[(tests["comparison"] == name) & (tests["measure"] == measure)].iloc[0]
+            yy = -i + 0.17 - 0.34 * k
+            ax.plot([row.ci_low, row.ci_high], [yy, yy], color=c, lw=1.2, zorder=2)
+            ax.scatter([row.rho], [yy], s=17, marker=mk, fc=c if row.q_fdr < 0.05 else "white", ec=c, lw=1, zorder=3)
+    ax.axvline(0, color="#777", lw=0.8, zorder=1)
+    labels = ["Dementia", "MCI", "Epilepsy", "WMH", "Small vessel\ndisease", "PVS"]
+    ax.set(yticks=range(0, -6, -1), yticklabels=labels, xlim=(-1, 1), ylim=(-5.6, 0.6), xticks=[-1, 0, 1])
+    ax.set_xticklabels(["−1", "0", "1"])
+    ax.tick_params(axis="y", length=0)
+    ax.grid(axis="x", color="#E8E8E8", lw=0.5)
+    ax.set_axisbelow(True)
+    ax.set_xlabel("Correlation with ageing (ρ)", labelpad=2)
+    handles = [
+        plt.Line2D([], [], color=FW_COLOR, marker="o", ms=4, lw=1.2),
+        plt.Line2D([], [], color=FAT_COLOR, marker="s", ms=4, lw=1.2),
+    ]
+    fig.legend(
+        handles,
+        ["Free water", "Anisotropy"],
+        ncol=2,
+        loc="center",
+        bbox_to_anchor=(4.55 / FIG_WIDTH, 2.76 / H),
+        fontsize=6.8,
+        handlelength=1.3,
+        handletextpad=0.3,
+        columnspacing=0.8,
+        frameon=False,
+    )
+
+    # f speed of change
+    L("f", 5.5, 2.95)
+    panels = [
+        (
+            "fw",
+            "Free water",
+            (0, 10),
+            [0, 5, 10],
+            [("mni_wm", "All", FW_COLOR, "-"), ("pv", "Periventricular", "#5B9BE6", "--")],
+        ),
+        (
+            "fat",
+            "Anisotropy",
+            (-6, 1),
+            [-6, -3, 0],
+            [
+                ("mni_wm", "All", "#17675F", "-"),
+                ("lobe_frontal", "Frontal", FAT_COLOR, "--"),
+                ("lobe_occipital", "Occipital", "#8FD0C8", (0, (1, 1))),
+            ],
+        ),
+    ]
+    for r_, (metric, name, yl, ticks, lines) in enumerate(panels):
+        ax = R(5.98, 1.66 - r_ * 1.14, 1.05, 0.96)
+        ax.axvspan(35, 49, color="#EFEFF2", lw=0)
+        for region, label, c, ls in lines:
+            median = median_curve(metric, region)
+            speed = 1000 * np.gradient(median, AGE_GRID) / median
+            keep = (AGE_GRID >= 25) & (AGE_GRID <= 88)
+            ax.plot(AGE_GRID[keep], speed[keep], color=c, ls=ls, lw=1.4, label=label)
+        ax.axhline(0, color="#999", lw=0.6)
+        ax.set(xlim=(25, 88), ylim=yl, xticks=[30, 50, 70], yticks=ticks)
+        ax.set_yticklabels([f"{t}".replace("-", "−") for t in ticks])
+        ax.set_ylabel(name, fontsize=7, labelpad=1)
+        if r_:
+            ax.set_xlabel("Age (years)", labelpad=2)
+        else:
+            ax.set_xticklabels([])
+        ax.legend(
+            loc="upper left" if r_ == 0 else "lower left",
+            fontsize=6.6,
+            handlelength=1.5,
+            handletextpad=0.3,
+            labelspacing=0.15,
+            borderaxespad=0.1,
+            frameon=False,
+        )
+    fig.text(6.5 / FIG_WIDTH, 2.76 / H, "Change per decade (%)", fontsize=7, ha="center", va="center")
+    return fig
+
+
+def fig7():
     """White matter hyperintensities and perivascular spaces."""
     H = 8.55
     fig, R, L = new_figure(H)
@@ -1039,55 +1279,6 @@ def fig6():
         columnspacing=0.7,
         frameon=False,
     )
-    return fig
-
-
-def fig7():
-    """Single-shell and multi-shell estimates."""
-    SM = APP["ss_vs_ms_lifespan"]["methods"]
-    sa = np.array(APP["ss_vs_ms_lifespan"]["age_grid"])
-    H = 2.75
-    fig, R, L = new_figure(H)
-    L("a", 0.05, 2.55)
-    ax = R(0.62, 0.5, 2.55, 1.9)
-    for k, c, l, ls in (
-        ("ms_hoy", FW_COLOR, "Multi-shell", "-"),
-        ("ss_fixed_md065", SINGLE_SHELL_COLOR, "Single-shell, fixed diffusivity", (0, (4, 1.6))),
-    ):
-        s_ = SM[k]
-        ax.fill_between(sa, s_["fw_lo"], s_["fw_hi"], color=c, alpha=0.2, lw=0)
-        ax.plot(sa, s_["fw_med"], color=c, lw=1.8, ls=ls, label=l)
-    ax.axvspan(18, 50, color="#EEF0F4", lw=0, zorder=0)
-    ax.set(xlim=(18, 92), ylim=(0.05, 0.21), xticks=range(20, 91, 10))
-    ax.set_xlabel("Age (years)", labelpad=1.5)
-    ax.set_ylabel("White matter free water")
-    ax.legend(loc="upper left", fontsize=6.8, handlelength=2.2, borderaxespad=0.2)
-    L("b", 3.35, 2.55)
-    ax = R(4.32, 0.5, 0.98, 1.9)
-    b_ = VALUES["fig7b"]["rows"]
-    for i, (l, v, lo, hi) in enumerate(b_):
-        ax.barh(-i, v, 0.62, color=FW_COLOR if i == 0 else SINGLE_SHELL_COLOR, alpha=1 if i in (0, 2) else 0.6)
-        ax.plot([] if lo is None else [lo, hi], [] if lo is None else [-i, -i], color=INK, lw=1)
-        ax.text(2, -i, f"{v:.1f}", ha="left", va="center", color="white" if i in (0, 2) else INK, fontsize=6.8)
-    ax.set(yticks=[-i for i in range(5)], yticklabels=[q_[0] for q_ in b_], xlim=(0, 58), ylim=(-4.5, 0.5))
-    ax.tick_params(axis="y", length=0)
-    ax.set_xlabel("Free water rise,\n50 to 85 years ($×10^{-3}$)", labelpad=1.5)
-    L("c", 5.42, 2.55)
-    ax = R(6.15, 0.5, 0.82, 1.9)
-    dot_rows(
-        ax,
-        [(*q_, "o", 1) for q_ in VALUES["fig7c"]["rows"]],
-        {
-            "Multi-shell\ntissue": FAT_COLOR,
-            "Single-shell\ntissue": SINGLE_SHELL_COLOR,
-            "MarkVCID\ntissue": SINGLE_SHELL_COLOR,
-            "Standard\nFA": "#5C6470",
-        },
-        (-12.5, 0),
-        ms=24,
-    )
-    ax.set_xlabel("Anisotropy change,\n25 to 85 years (%)", labelpad=1.5)
-    ax.set_xticks([-10, -5, 0])
     return fig
 
 

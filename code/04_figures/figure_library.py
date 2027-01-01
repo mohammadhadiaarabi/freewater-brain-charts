@@ -94,16 +94,19 @@ AGE_GRID = np.array(APP["age_grid"], float)
 TRACT_NAMES = _tract["tract_names"]
 DECADE_PROFILES = {k: np.array(v) for k, v in _tract["decade_combat_2"].items()}
 GROUP_Z = {k: np.array(v) for k, v in _tract["group_mean_z_4"].items()}
+CONTRASTS = {k: np.array(v["beta"]) for k, v in _tract["contrasts"].items()}
 
 with open(INPUTS / "figure_values.json", encoding="utf-8") as _f:
     VALUES = json.load(_f)
 SLOPES = pd.read_csv(INPUTS / "fig4a_within_cohort_slopes.csv")
-VOL_AGE = pd.read_csv(INPUTS / "fig6b_volumes_by_age.csv")
-VOL_GROUP = pd.read_csv(INPUTS / "fig6c_volumes_by_group.csv")
-BINS = pd.read_csv(INPUTS / "fig6e_adjusted_bins.csv")
-NATIVE = pd.read_csv(INPUTS / "fig6f_native_correlations.csv").set_index(["set", "marker", "mask", "outcome"])
-PREVALENCE = np.load(INPUTS / "fig6a_prevalence_maps.npz")
-_effects = pd.read_csv(INPUTS / "fig6d_tract_effects.csv")
+VOL_AGE = pd.read_csv(INPUTS / "fig7b_volumes_by_age.csv")
+VOL_GROUP = pd.read_csv(INPUTS / "fig7c_volumes_by_group.csv")
+BINS = pd.read_csv(INPUTS / "fig7e_adjusted_bins.csv")
+NATIVE = pd.read_csv(INPUTS / "fig7f_native_correlations.csv").set_index(["set", "marker", "mask", "outcome"])
+PATTERN_TESTS = pd.read_csv(INPUTS / "pattern_tests.csv")
+PATTERN_MAPS = pd.read_csv(INPUTS / "pattern_maps.csv").set_index("tract")
+PREVALENCE = np.load(INPUTS / "fig7a_prevalence_maps.npz")
+_effects = pd.read_csv(INPUTS / "fig7d_tract_effects.csv")
 TRACT_EFFECTS = {}
 for _column in _effects.columns[2:]:
     _a = np.full((72, 100), np.nan)
@@ -197,8 +200,9 @@ def draw_tracts(
     alpha=1.0,
     grey=None,
     fade=0.35,
+    stepped=False,
 ):
-    """val: 72 x 100 array of node values; NaN is not drawn"""
+    """val: 72 x 100 array of node values; NaN is not drawn. stepped: no averaging between nodes (for classes)"""
     r, u, d = view_axes(v)
     sel = range(72) if sel is None else sel
     S = []
@@ -207,7 +211,7 @@ def draw_tracts(
         s = STREAMLINES[t, :nsl]
         vv = val[t][np.clip(STREAMLINE_NODE[t, :nsl], 0, 99)]
         S.append(np.stack([s[:, :-1], s[:, 1:]], 2).reshape(-1, 2, 3))
-        V.append(((vv[:, :-1] + vv[:, 1:]) / 2).ravel())
+        V.append((vv[:, :-1] if stepped else (vv[:, :-1] + vv[:, 1:]) / 2).ravel())
     S = np.concatenate(S)
     V = np.concatenate(V)
     k = np.isfinite(V)
