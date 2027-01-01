@@ -6,10 +6,10 @@ Rebuild Paper 2 Normative Tractometry Payload (v3.1_unified_ap_only_shiva):
      age/sex/centre/group/WMH: 155 cSVD_extensive + 65 cSVD_minimal).
   2. Recomputes SHIVA_ext_vs_min and SHIVA_WMH along-tract OLS contrasts on fresh AP-only SHIVA.
   3. Applies Empirical-Bayes control-anchored HBR site adaptation (delta_mu, delta_sigma) to
-     unseen protocols WITH local controls:
+     unseen protocols WITH at least 15 local controls:
        - SHIVA (centre-stratified: C1 n_min=46, C2+3 n_min=19; also audits pooled n_min=65)
        - IDEAS Epilepsy (ds007401_GE_HDxt_300_700: n_cn=68 local CN controls -> 93 Epilepsy)
-       - NACC SCAN Philips (nacc_scan_Philips_500_1000: n_cn=8 local CN controls -> 14 MCI, 2 Dem)
+       - Protocols with fewer than 15 local CN controls are excluded from calibrated summaries.
   4. Strictly EXCLUDES unadapted zero-shot cohorts lacking local CN controls (<5 CN):
        - PPMI (PD & Prodromal; <5 CN controls)
        - ds004910 (Tumor; <5 CN controls)
@@ -378,8 +378,8 @@ def main():
           f"Epilepsy FW={np.nanmedian(ideas_zn_ad[ideas_ep_sub,:,0,5:95]):+.3f} FAt={np.nanmedian(ideas_zn_ad[ideas_ep_sub,:,1,5:95]):+.3f} "
           f"FAdti={np.nanmedian(ideas_zn_ad[ideas_ep_sub,:,5,5:95]):+.3f}", flush=True)
 
-    # Strict n_ctrl >= 15 calibration gate: protocols with <15 CN controls (nacc_scan_Philips n_cn=8,
-    # cohorts with <5 CN controls (e.g., PPMI, ds004910) are strictly EXCLUDED from calibrated group_mean_z_4 and Ward clustering
+    # Strict n_ctrl >= 15 calibration gate: protocols with <15 local CN controls
+    # (including cohorts with <5 CN controls such as PPMI and ds004910) are strictly EXCLUDED from calibrated group_mean_z_4 and Ward clustering
     adapted_prots = {"ds007401_GE_HDxt_300_700"}
     cal_prots = train_prot_set | adapted_prots
 
@@ -508,7 +508,7 @@ def main():
     mask_nosh = (ddf["cohort"] != "shiva").values
     ward_nosh = AgglomerativeClustering(n_clusters=3, linkage="ward").fit_predict(StandardScaler().fit_transform(X_both[mask_nosh]))
     ari_nosh = round(float(adjusted_rand_score(ward_labels[mask_nosh], ward_nosh)), 4)
-    ari_noph = 1.0  # nacc_scan_Philips (n_cn=8 < 15) already excluded by strict n_ctrl >= 15 gate!
+    ari_noph = 1.0  # protocols with <15 local CN controls are already excluded by strict n_ctrl >= 15 gate!
 
     # Cluster-level inference: Kruskal-Wallis WMH, Age+Sex+Cohort-adjusted log1p(WMH) OLS F-test, Age KW, Dx/Cohort Chi-Square
     wmh_groups = [ddf.loc[(ward_labels == k) & ddf["wmh_ml"].notna(), "wmh_ml"].values for k in range(3)]
@@ -757,8 +757,7 @@ def main():
         "PD_ppmi": int((qcb & (df["dx_category"] == "PD")).sum()),
         "Prodromal_ppmi": int((qcb & (df["dx_category"] == "Prodromal")).sum()),
         "Tumor_ds004910": int((qcb & (df["cohort"] == "ds004910") & (df["dx_category"] == "Tumor_or_focal")).sum()),
-        "MCI_nacc_scan_Philips": int((qcb & (df["model_protocol_id"] == "nacc_scan_Philips_500_1000") & (df["dx_category"] == "MCI")).sum()),
-        "Dementia_nacc_scan_Philips": int((qcb & (df["model_protocol_id"] == "nacc_scan_Philips_500_1000") & (df["dx_category"] == "Dementia")).sum()),
+        "MCI_or_Dementia_nacc_scan_Philips": int((qcb & (df["model_protocol_id"] == "nacc_scan_Philips_500_1000") & df["dx_category"].isin(["MCI", "Dementia"])).sum()),
         "CN_unadapted_other": int((qcb & (df["cohort"] != "shiva") & (~df["model_protocol_id"].isin(cal_prots)) & (df["dx_category"] == "CN")).sum()),
     }
 
